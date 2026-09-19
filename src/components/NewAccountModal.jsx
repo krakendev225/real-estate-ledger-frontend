@@ -56,7 +56,7 @@ export default function NewAccountModal({ isOpen, onClose, onSubmit, lang = 'en'
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs">
           <div>
             <label className="block font-bold text-ink mb-1">
               {isUrdu ? "پارٹی یا دکان کا نام" : "Party / Business Name"} *

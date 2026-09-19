@@ -206,7 +206,7 @@ export default function NewExpenseModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           {error && (
             <div className="p-2.5 rounded bg-baqaya-bg border border-baqaya-border text-baqaya flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />

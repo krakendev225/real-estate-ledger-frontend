@@ -46,7 +46,7 @@ export default function NewSiteModal({ isOpen, onClose, onSubmit, lang = 'en' })
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs">
           <div>
             <label className="block font-bold text-ink mb-1 text-xs">
               {isUrdu ? "سائٹ / زمین کا نام" : "Site Name"} *
