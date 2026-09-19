@@ -5,20 +5,18 @@ import { exportKhataToExcel } from '../utils/excelExport';
 
 export default function KhataDetail({
   ledger,
-  khataData,
   onBack,
   onOpenPayment,
   onOpenCategoryLedger,
   lang = 'en',
   currentUser
 }) {
-  const activeLedger = ledger || khataData;
   const t = translations[lang] || translations.en;
   const isUrdu = lang === 'ur';
 
-  if (!activeLedger || !activeLedger.account) return null;
+  if (!ledger || !ledger.account) return null;
 
-  const { account, rows, totalDebit, totalCredit, finalBaqaya } = activeLedger;
+  const { account, rows, totalDebit, totalCredit, finalBaqaya } = ledger;
   const isDue = finalBaqaya > 0;
   const isAdvance = finalBaqaya < 0;
 

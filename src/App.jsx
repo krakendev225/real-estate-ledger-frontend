@@ -139,29 +139,23 @@ export default function App() {
   }, [refreshData]);
 
   // Navigate into Site Categories
-  const handleSelectSite = async (siteId) => {
+  const handleSelectSite = (siteId) => {
     setSelectedSiteId(siteId);
     setSelectedCategory(null);
-    const siteCats = await getSiteCategories(siteId);
-    setActiveSiteCategories(siteCats);
     setCurrentTab('sites');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Navigate into Category Ledger
-  const handleSelectCategory = async (catName) => {
+  const handleSelectCategory = (catName) => {
     setSelectedCategory(catName);
-    const catLedger = await getSiteCategoryLedger(selectedSiteId, catName);
-    setActiveCategoryLedger(catLedger);
     setCurrentTab('sites');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Navigate into Party Khata
-  const handleSelectAccount = async (accId) => {
+  const handleSelectAccount = (accId) => {
     setSelectedAccountId(accId);
-    const khataData = await getAccountLedger(accId);
-    setActiveKhataLedger(khataData);
     setCurrentTab('khatas');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -235,13 +229,21 @@ export default function App() {
       showToast(`Expense of Rs. ${Number(expenseData.amount).toLocaleString('en-PK')} recorded`);
       setIsExpenseModalOpen(false);
 
+      const siteChanged = expenseData.siteId && expenseData.siteId !== selectedSiteId;
+      const catChanged = expenseData.category && expenseData.category !== selectedCategory;
+
       if (expenseData.siteId && expenseData.category) {
         setSelectedSiteId(expenseData.siteId);
         setSelectedCategory(expenseData.category);
         setCurrentTab('sites');
       }
 
-      await refreshData();
+      // If selection state didn't change, trigger explicit refresh because useEffect won't fire.
+      // If selection state DID change, useEffect on [refreshData] will handle the refresh reactively with the new state.
+      if (!siteChanged && !catChanged) {
+        await refreshData();
+      }
+
       return created;
     } catch (err) {
       alert(err.message || "Failed to record expense");
@@ -347,12 +349,9 @@ export default function App() {
       <Navbar
         currentTab={currentTab}
         setCurrentTab={(tab) => {
-          if (tab === 'sites') {
-            setSelectedSiteId(null);
-            setSelectedCategory(null);
-          } else if (tab === 'khatas') {
-            setSelectedAccountId(null);
-          }
+          setSelectedSiteId(null);
+          setSelectedCategory(null);
+          setSelectedAccountId(null);
           setCurrentTab(tab);
         }}
         breadcrumbs={getBreadcrumbs()}
@@ -388,7 +387,6 @@ export default function App() {
             /* Level 2: Site Expense Categories */
             <SiteCategoriesView
               siteData={activeSiteCategories}
-              categoriesData={activeSiteCategories}
               onBack={() => setSelectedSiteId(null)}
               onSelectCategory={handleSelectCategory}
               onOpenNewExpense={handleOpenNewExpense}
@@ -422,14 +420,12 @@ export default function App() {
                 setIsNewAccountModalOpen(true);
               }}
               onOpenPayment={handleOpenPayment}
-              onOpenPaymentForAccount={handleOpenPayment}
               lang={lang}
               currentUser={currentUser}
             />
           ) : (
             <KhataDetail
               ledger={activeKhataLedger}
-              khataData={activeKhataLedger}
               onBack={() => {
                 setSelectedAccountId(null);
                 if (selectedSiteId && selectedCategory) {
@@ -454,7 +450,7 @@ export default function App() {
             payments={payments}
             sites={sites}
             accounts={accounts}
-            onOpenRecordPayment={() => handleOpenPayment()}
+            onOpenPayment={() => handleOpenPayment()}
             onOpenPartyKhata={handleSelectAccount}
             lang={lang}
             currentUser={currentUser}
