@@ -180,8 +180,13 @@ export default function App() {
       showToast('Manager role is read-only.');
       return;
     }
-    setModalPrefillSiteId(siteId || selectedSiteId || (sites[0] ? sites[0].id : null));
-    setModalPrefillCategory(category || selectedCategory || "Materials");
+    
+    // Defensive check: prevent event pollution from onClick
+    const safeSiteId = typeof siteId === 'string' ? siteId : null;
+    const safeCategory = typeof category === 'string' ? category : null;
+
+    setModalPrefillSiteId(safeSiteId || selectedSiteId || (sites[0] ? sites[0].id : null));
+    setModalPrefillCategory(safeCategory || selectedCategory || "Materials");
     setIsExpenseModalOpen(true);
   };
 
@@ -191,8 +196,13 @@ export default function App() {
       showToast('Manager role is read-only.');
       return;
     }
-    setModalPrefillAccountId(accountId || selectedAccountId || (accounts[0] ? accounts[0].id : null));
-    setModalPrefillSiteId(siteId || selectedSiteId || null);
+
+    // Defensive check: prevent event pollution from onClick
+    const safeAccountId = typeof accountId === 'string' ? accountId : null;
+    const safeSiteId = typeof siteId === 'string' ? siteId : null;
+
+    setModalPrefillAccountId(safeAccountId || selectedAccountId || (accounts[0] ? accounts[0].id : null));
+    setModalPrefillSiteId(safeSiteId || selectedSiteId || null);
     setIsPaymentModalOpen(true);
   };
 

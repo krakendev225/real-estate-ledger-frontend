@@ -90,7 +90,7 @@ export default function Navbar({
               </button>
             ) : (
               <button
-                onClick={onOpenNewExpense}
+                onClick={() => onOpenNewExpense()}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-registry text-white text-xs font-bold rounded shadow-xs hover:bg-registry-hover transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />

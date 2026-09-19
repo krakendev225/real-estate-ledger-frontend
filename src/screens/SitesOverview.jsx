@@ -37,7 +37,7 @@ export default function SitesOverview({
               {t.addSite}
             </button>
             <button
-              onClick={onOpenNewExpense}
+              onClick={() => onOpenNewExpense()}
               className="flex items-center gap-1.5 px-4 py-2 bg-registry text-white rounded font-bold text-xs hover:bg-registry-hover transition-colors shadow-xs"
             >
               <Plus className="w-4 h-4" />

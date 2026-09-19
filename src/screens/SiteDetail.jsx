@@ -63,7 +63,7 @@ export default function SiteDetail({
             <span>{t.printReport}</span>
           </button>
           <button
-            onClick={onOpenNewExpense}
+            onClick={() => onOpenNewExpense()}
             className="flex items-center gap-1.5 px-4 py-1.5 bg-registry text-white hover:bg-registry-hover text-xs font-bold rounded shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4" />
