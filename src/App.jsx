@@ -221,12 +221,21 @@ export default function App() {
 
   const handleCreateExpense = async (expenseData) => {
     try {
-      await createExpense(expenseData);
+      const created = await createExpense(expenseData);
       showToast(`Expense of Rs. ${Number(expenseData.amount).toLocaleString('en-PK')} recorded`);
       setIsExpenseModalOpen(false);
-      refreshData();
+
+      if (expenseData.siteId && expenseData.category) {
+        setSelectedSiteId(expenseData.siteId);
+        setSelectedCategory(expenseData.category);
+        setCurrentTab('sites');
+      }
+
+      await refreshData();
+      return created;
     } catch (err) {
       alert(err.message || "Failed to record expense");
+      throw err;
     }
   };
 
@@ -411,7 +420,16 @@ export default function App() {
             <KhataDetail
               ledger={activeKhataLedger}
               khataData={activeKhataLedger}
-              onBack={() => setSelectedAccountId(null)}
+              onBack={() => {
+                setSelectedAccountId(null);
+                if (selectedSiteId && selectedCategory) {
+                  setCurrentTab('sites');
+                }
+              }}
+              onOpenCategoryLedger={(siteId, catName) => {
+                handleSelectCategory(catName);
+                if (siteId) setSelectedSiteId(siteId);
+              }}
               onOpenPayment={handleOpenPayment}
               onOpenVoucher={handleOpenVoucher}
               lang={lang}

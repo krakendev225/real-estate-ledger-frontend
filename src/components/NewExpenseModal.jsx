@@ -43,18 +43,22 @@ export default function NewExpenseModal({
   const [savedExpenseId, setSavedExpenseId] = useState(null);
 
   useEffect(() => {
-    if (preselectedSiteId) {
-      setSiteId(preselectedSiteId);
-    } else if (sites.length > 0 && !siteId) {
-      setSiteId(sites[0].id);
-    }
-  }, [preselectedSiteId, sites]);
+    if (isOpen) {
+      if (preselectedSiteId) {
+        setSiteId(preselectedSiteId);
+      } else if (sites.length > 0 && (!siteId || !sites.some(s => s.id === siteId))) {
+        setSiteId(sites[0].id);
+      }
 
-  useEffect(() => {
-    if (preselectedCategory) {
-      setCategory(preselectedCategory);
+      if (preselectedCategory) {
+        setCategory(preselectedCategory);
+      }
+
+      if (accounts.length > 0 && (!accountId || !accounts.some(a => a.id === accountId))) {
+        setAccountId(accounts[0].id);
+      }
     }
-  }, [preselectedCategory]);
+  }, [isOpen, preselectedSiteId, preselectedCategory, sites, accounts]);
 
   if (!isOpen) return null;
 
@@ -74,7 +78,11 @@ export default function NewExpenseModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!siteId) {
+
+    const targetSiteId = siteId || (sites[0] ? sites[0].id : '');
+    const targetAccountId = accountId || (accounts[0] ? accounts[0].id : '');
+
+    if (!targetSiteId) {
       setError(isUrdu ? "سائٹ منتخب کرنا لازمی ہے۔" : "Please select a site.");
       return;
     }
@@ -82,8 +90,8 @@ export default function NewExpenseModal({
       setError(isUrdu ? "کیٹیگری منتخب کرنا لازمی ہے۔" : "Please select an expense category.");
       return;
     }
-    if (!accountId) {
-      setError(isUrdu ? "پارٹی منتخب کرنا لازمی ہے۔" : "Please select a party/supplier.");
+    if (!targetAccountId) {
+      setError(isUrdu ? "پارٹی منتخب کرنا لازمی ہے۔" : "Please select a party/supplier. Create a party first if none exist.");
       return;
     }
     if (!amount || Number(amount) <= 0) {
@@ -96,8 +104,8 @@ export default function NewExpenseModal({
     setError('');
     try {
       const created = await onSubmit({
-        siteId,
-        accountId,
+        siteId: targetSiteId,
+        accountId: targetAccountId,
         category,
         amount: Number(amount),
         paymentMode: paymentType,
@@ -120,7 +128,7 @@ export default function NewExpenseModal({
         handleClose();
       }
     } catch (err) {
-      setError(err.message);
+      setError(err.message || (isUrdu ? "خرچہ محفوظ کرنے میں ناکامی" : "Failed to record expense"));
     }
   };
 
