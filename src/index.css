@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Archivo', system-ui, sans-serif;
+  }
+
+  /* Default tabular numerals for ledger precision */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom scrollbar for dense data views */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #EDEEE9;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #CBD0D3;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9AA3A8;
+  }
+}
+
+/* Print Stylesheet for A5 Vouchers and Clean Reports */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-page {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Target A5 voucher print container */
+  .a5-voucher-print {
+    width: 148mm !important;
+    min-height: 210mm !important;
+    padding: 12mm !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+    page-break-after: always;
+  }
+
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+}
+
+.urdu-font {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
+  line-height: 1.9;
+}

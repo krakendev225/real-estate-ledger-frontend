@@ -1,0 +1,239 @@
+import React from 'react';
+import { ArrowLeft, Plus, Download, Printer, Phone, ExternalLink } from 'lucide-react';
+import { translations } from '../i18n/translations';
+import { exportKhataToExcel } from '../utils/excelExport';
+
+export default function KhataDetail({
+  ledger,
+  onBack,
+  onOpenPayment,
+  onOpenCategoryLedger,
+  lang = 'en',
+  currentUser
+}) {
+  const t = translations[lang] || translations.en;
+  const isUrdu = lang === 'ur';
+
+  if (!ledger || !ledger.account) return null;
+
+  const { account, rows, totalDebit, totalCredit, finalBaqaya } = ledger;
+  const isDue = finalBaqaya > 0;
+  const isAdvance = finalBaqaya < 0;
+
+  const handleExportExcel = () => {
+    exportKhataToExcel(account, rows, { totalDebit, totalCredit, finalBaqaya });
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Top Bar: Back + Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+        <button
+          onClick={onBack}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-ink bg-surface border border-[#CBD0D3] rounded hover:bg-concrete transition-colors shadow-xs"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{isUrdu ? "واپس تمام کھاتوں پر جائیں" : "Back to Khatas"}</span>
+        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportExcel}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-[#CBD0D3] hover:bg-concrete text-xs font-semibold rounded shadow-xs transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-ink-light" />
+            <span>{t.exportExcel}</span>
+          </button>
+          <button
+            onClick={handlePrint}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-[#CBD0D3] hover:bg-concrete text-xs font-semibold rounded shadow-xs transition-colors"
+          >
+            <Printer className="w-3.5 h-3.5 text-ink-light" />
+            <span>{t.printKhata}</span>
+          </button>
+          {currentUser?.role === 'admin' && (
+            <button
+              onClick={() => onOpenPayment(account.id)}
+              className="flex items-center gap-1.5 px-4 py-1.5 bg-cleared text-white hover:bg-emerald-700 text-xs font-bold rounded shadow-xs transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t.recordPayment}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Traditional Physical Khata Header */}
+      <div className="bg-surface p-5 sm:p-6 rounded-md border border-[#CBD0D3] shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-registry bg-registry-light px-2 py-0.5 rounded border border-registry-border">
+              {account.category} Khata
+            </span>
+            <h1 className={`text-2xl sm:text-3xl font-black text-ink tracking-tight mt-1.5 ${isUrdu ? 'urdu-font text-3xl' : ''}`}>
+              {account.name}
+            </h1>
+            <div className="flex items-center gap-3 text-xs text-ink-muted mt-1">
+              {account.person && <span>{account.person}</span>}
+              {account.phone && (
+                <span className="flex items-center gap-1 text-ink-light">
+                  <Phone className="w-3 h-3" />
+                  {account.phone}
+                </span>
+              )}
+              {account.city && <span>• {account.city}</span>}
+            </div>
+          </div>
+
+          {/* Prominent Baqaya Box */}
+          <div className="text-right bg-concrete/60 p-4 rounded border border-[#DCE0D9] min-w-[200px]">
+            <span className="text-[11px] font-bold uppercase text-ink-light block">
+              {t.baqaya}
+            </span>
+            <div className={`text-2xl sm:text-3xl font-black tabular-nums tracking-tight mt-0.5 ${
+              isDue ? 'text-baqaya' : (isAdvance ? 'text-advance' : 'text-cleared')
+            }`}>
+              {isDue 
+                ? `Rs. ${Number(finalBaqaya).toLocaleString('en-PK')}`
+                : (isAdvance 
+                    ? `Rs. ${Number(Math.abs(finalBaqaya)).toLocaleString('en-PK')} (Adv)`
+                    : 'Rs. 0')}
+            </div>
+            <span className="text-[10px] text-ink-muted">
+              {isDue ? "Amount owed to supplier" : (isAdvance ? "Advance paid to contractor" : "Khata settled")}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ================= KHATA STATEMENT TABLE ================= */}
+      <div className="bg-surface rounded-md border border-[#CBD0D3] overflow-hidden shadow-xs">
+        <div className="px-4 py-2.5 bg-concrete/70 border-b border-[#CBD0D3] flex items-center justify-between text-xs font-bold text-ink">
+          <span>COMPLETE RUNNING STATEMENT</span>
+          <span className="text-[11px] text-registry font-semibold italic">
+            Tip: Click any Site or Category to jump directly into that Category Ledger
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="bg-[#FAFBF9] text-ink border-b border-[#D7D9D3] font-bold text-[11px] uppercase tracking-wider">
+                <th className="py-3 px-4 w-28">Date</th>
+                <th className="py-3 px-4">Site</th>
+                <th className="py-3 px-4">Category</th>
+                <th className="py-3 px-4">Particulars / Transaction</th>
+                <th className="py-3 px-4 text-right w-32">Debit (Jama)</th>
+                <th className="py-3 px-4 text-right w-32">Credit (Adaigi)</th>
+                <th className="py-3 px-4 text-right w-36">Baqaya</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EAECE6]">
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="py-8 text-center text-ink-muted italic">
+                    No transactions recorded in this khata yet.
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row, idx) => (
+                  <tr key={row.id || idx} className="hover:bg-concrete/40 transition-colors">
+                    {/* Date */}
+                    <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap tabular-nums">
+                      {row.date}
+                    </td>
+
+                    {/* Site (Clickable to jump to Category Ledger) */}
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {row.siteId ? (
+                        <button
+                          onClick={() => onOpenCategoryLedger && onOpenCategoryLedger(row.siteId, row.category || 'Cement')}
+                          className="font-bold text-registry hover:underline flex items-center gap-1 text-left"
+                          title="Open Site Category Ledger"
+                        >
+                          <span>{row.siteName}</span>
+                          <ExternalLink className="w-3 h-3 opacity-60" />
+                        </button>
+                      ) : (
+                        <span className="text-ink-light italic">General / Office</span>
+                      )}
+                    </td>
+
+                    {/* Category */}
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {row.category ? (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-concrete border border-[#D7D9D3] text-ink">
+                          {row.category}
+                        </span>
+                      ) : (
+                        <span className="text-ink-light">—</span>
+                      )}
+                    </td>
+
+                    {/* Particulars */}
+                    <td className="py-3 px-4 font-medium text-ink">
+                      <span>{row.particulars}</span>
+                      {row.refNo && (
+                        <span className="text-[11px] text-ink-light ml-1.5 font-mono">
+                          ({row.refNo})
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Debit (Bill increases Baqaya) */}
+                    <td className="py-3 px-4 text-right tabular-nums font-bold text-ink whitespace-nowrap text-sm">
+                      {row.debit > 0 ? `Rs. ${Number(row.debit).toLocaleString('en-PK')}` : "—"}
+                    </td>
+
+                    {/* Credit (Payment decreases Baqaya) */}
+                    <td className="py-3 px-4 text-right tabular-nums font-bold text-cleared whitespace-nowrap text-sm">
+                      {row.credit > 0 ? `Rs. ${Number(row.credit).toLocaleString('en-PK')}` : "—"}
+                    </td>
+
+                    {/* Running Baqaya */}
+                    <td className="py-3 px-4 text-right tabular-nums font-black whitespace-nowrap text-sm">
+                      <span className={
+                        row.runningBalance > 0 
+                          ? 'text-baqaya' 
+                          : (row.runningBalance < 0 ? 'text-advance' : 'text-cleared')
+                      }>
+                        Rs. {Number(Math.abs(row.runningBalance)).toLocaleString('en-PK')}
+                        {row.runningBalance < 0 && ' (Adv)'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {/* Table Footer Totals */}
+            <tfoot>
+              <tr className="bg-concrete/70 font-bold border-t-2 border-ink text-ink text-xs">
+                <td colSpan="4" className="py-3 px-4 uppercase text-right tracking-wider">
+                  TOTALS & NET BAQAYA:
+                </td>
+                <td className="py-3 px-4 text-right text-sm text-ink tabular-nums whitespace-nowrap">
+                  Rs. {Number(totalDebit).toLocaleString('en-PK')}
+                </td>
+                <td className="py-3 px-4 text-right text-sm text-cleared tabular-nums whitespace-nowrap">
+                  Rs. {Number(totalCredit).toLocaleString('en-PK')}
+                </td>
+                <td className="py-3 px-4 text-right text-base tabular-nums whitespace-nowrap">
+                  <span className={
+                    finalBaqaya > 0 ? 'text-baqaya' : (finalBaqaya < 0 ? 'text-advance' : 'text-cleared')
+                  }>
+                    Rs. {Number(Math.abs(finalBaqaya)).toLocaleString('en-PK')}
+                    {finalBaqaya < 0 && ' (Adv)'}
+                  </span>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

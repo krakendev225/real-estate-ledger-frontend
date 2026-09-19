@@ -1,0 +1,518 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import Navbar from './components/Navbar';
+import LoginScreen from './components/LoginScreen';
+import UserManagementModal from './components/UserManagementModal';
+
+import SitesOverview from './screens/SitesOverview';
+import SiteCategoriesView from './screens/SiteCategoriesView';
+import CategoryLedgerView from './screens/CategoryLedgerView';
+import KhatasList from './screens/KhatasList';
+import KhataDetail from './screens/KhataDetail';
+import PaymentsScreen from './screens/PaymentsScreen';
+import ReportsView from './screens/ReportsView';
+
+import NewExpenseModal from './components/NewExpenseModal';
+import RecordPaymentModal from './components/RecordPaymentModal';
+import NewSiteModal from './components/NewSiteModal';
+import NewAccountModal from './components/NewAccountModal';
+import VoucherModal from './components/VoucherModal';
+
+import {
+  listSites,
+  getSiteCategories,
+  getSiteCategoryLedger,
+  createSite,
+  listAccounts,
+  getAccountLedger,
+  createAccount,
+  listExpenses,
+  createExpense,
+  getExpenseById,
+  listPayments,
+  createPayment,
+  resetDemoData,
+  getCurrentUser,
+  logoutUser
+} from './data/db';
+
+export default function App() {
+  // Authentication State
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  // Primary Navigation Tab: 'sites' | 'khatas' | 'payments' | 'reports'
+  const [currentTab, setCurrentTab] = useState('sites');
+
+  // Hierarchy drilldown state
+  const [selectedSiteId, setSelectedSiteId] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedAccountId, setSelectedAccountId] = useState(null);
+
+  const [lang, setLang] = useState('en'); // 'en' | 'ur'
+
+  // Data States
+  const [sites, setSites] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [payments, setPayments] = useState([]);
+
+  // Drilldown data caches
+  const [activeSiteCategories, setActiveSiteCategories] = useState(null);
+  const [activeCategoryLedger, setActiveCategoryLedger] = useState(null);
+  const [activeKhataLedger, setActiveKhataLedger] = useState(null);
+
+  // Modal States
+  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isNewSiteModalOpen, setIsNewSiteModalOpen] = useState(false);
+  const [isNewAccountModalOpen, setIsNewAccountModalOpen] = useState(false);
+  const [isUserManagementModalOpen, setIsUserManagementModalOpen] = useState(false);
+  const [voucherData, setVoucherData] = useState(null);
+
+  const [modalPrefillSiteId, setModalPrefillSiteId] = useState(null);
+  const [modalPrefillCategory, setModalPrefillCategory] = useState(null);
+  const [modalPrefillAccountId, setModalPrefillAccountId] = useState(null);
+
+  // Toast
+  const [notification, setNotification] = useState(null);
+  const showToast = (msg) => {
+    setNotification(msg);
+    setTimeout(() => setNotification(null), 3500);
+  };
+
+  // Check auth status on mount
+  useEffect(() => {
+    async function initAuth() {
+      try {
+        const user = await getCurrentUser();
+        setCurrentUser(user);
+      } catch (err) {
+        setCurrentUser(null);
+      } finally {
+        setAuthLoading(false);
+      }
+    }
+    initAuth();
+  }, []);
+
+  // Logout handler
+  const handleLogout = async () => {
+    await logoutUser();
+    setCurrentUser(null);
+  };
+
+  // Reload data from db
+  const refreshData = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      const [sitesData, accountsData, paymentsData] = await Promise.all([
+        listSites(),
+        listAccounts(),
+        listPayments()
+      ]);
+
+      setSites(sitesData);
+      setAccounts(accountsData);
+      setPayments(paymentsData);
+
+      // Refresh drilldowns if active
+      if (selectedSiteId) {
+        const siteCats = await getSiteCategories(selectedSiteId);
+        setActiveSiteCategories(siteCats);
+
+        if (selectedCategory) {
+          const catLedger = await getSiteCategoryLedger(selectedSiteId, selectedCategory);
+          setActiveCategoryLedger(catLedger);
+        }
+      }
+
+      if (selectedAccountId) {
+        const khataData = await getAccountLedger(selectedAccountId);
+        setActiveKhataLedger(khataData);
+      }
+    } catch (err) {
+      console.error("Failed to load data:", err);
+    }
+  }, [currentUser, selectedSiteId, selectedCategory, selectedAccountId]);
+
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  // Navigate into Site Categories
+  const handleSelectSite = async (siteId) => {
+    setSelectedSiteId(siteId);
+    setSelectedCategory(null);
+    const siteCats = await getSiteCategories(siteId);
+    setActiveSiteCategories(siteCats);
+    setCurrentTab('sites');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Navigate into Category Ledger
+  const handleSelectCategory = async (catName) => {
+    setSelectedCategory(catName);
+    const catLedger = await getSiteCategoryLedger(selectedSiteId, catName);
+    setActiveCategoryLedger(catLedger);
+    setCurrentTab('sites');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Navigate into Party Khata
+  const handleSelectAccount = async (accId) => {
+    setSelectedAccountId(accId);
+    const khataData = await getAccountLedger(accId);
+    setActiveKhataLedger(khataData);
+    setCurrentTab('khatas');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Open voucher
+  const handleOpenVoucher = async (expenseId) => {
+    const data = await getExpenseById(expenseId);
+    if (data) {
+      setVoucherData(data);
+    }
+  };
+
+  // Pre-fill and open expense modal
+  const handleOpenNewExpense = (siteId = null, category = null) => {
+    if (currentUser?.role === 'manager') {
+      showToast('Manager role is read-only.');
+      return;
+    }
+    setModalPrefillSiteId(siteId || selectedSiteId || (sites[0] ? sites[0].id : null));
+    setModalPrefillCategory(category || selectedCategory || "Materials");
+    setIsExpenseModalOpen(true);
+  };
+
+  // Pre-fill and open payment modal
+  const handleOpenPayment = (accountId = null, siteId = null) => {
+    if (currentUser?.role === 'manager') {
+      showToast('Manager role is read-only.');
+      return;
+    }
+    setModalPrefillAccountId(accountId || selectedAccountId || (accounts[0] ? accounts[0].id : null));
+    setModalPrefillSiteId(siteId || selectedSiteId || null);
+    setIsPaymentModalOpen(true);
+  };
+
+  // Handle Form Submissions
+  const handleCreateSite = async (siteData) => {
+    try {
+      const newSite = await createSite(siteData);
+      showToast(`Site '${newSite.name}' created successfully`);
+      setIsNewSiteModalOpen(false);
+      refreshData();
+    } catch (err) {
+      alert(err.message || "Failed to create site");
+    }
+  };
+
+  const handleCreateAccount = async (accountData) => {
+    try {
+      const newAcc = await createAccount(accountData);
+      showToast(`Khata '${newAcc.name}' created successfully`);
+      setIsNewAccountModalOpen(false);
+      refreshData();
+    } catch (err) {
+      alert(err.message || "Failed to create party Khata");
+    }
+  };
+
+  const handleCreateExpense = async (expenseData) => {
+    try {
+      await createExpense(expenseData);
+      showToast(`Expense of Rs. ${Number(expenseData.amount).toLocaleString('en-PK')} recorded`);
+      setIsExpenseModalOpen(false);
+      refreshData();
+    } catch (err) {
+      alert(err.message || "Failed to record expense");
+    }
+  };
+
+  const handleCreatePayment = async (paymentData) => {
+    try {
+      await createPayment(paymentData);
+      showToast(`Payment of Rs. ${Number(paymentData.amount).toLocaleString('en-PK')} recorded`);
+      setIsPaymentModalOpen(false);
+      refreshData();
+    } catch (err) {
+      alert(err.message || "Failed to record payment");
+    }
+  };
+
+  const handleResetDemo = async () => {
+    if (window.confirm("Reset database to clean seed state?")) {
+      await resetDemoData();
+      showToast("Database reset to demo state.");
+      setSelectedSiteId(null);
+      setSelectedCategory(null);
+      setSelectedAccountId(null);
+      refreshData();
+    }
+  };
+
+  // Navigation Breadcrumbs
+  const getBreadcrumbs = () => {
+    const crumbs = [];
+
+    if (currentTab === 'sites') {
+      crumbs.push({ label: 'Sites Overview', id: 'sites-root' });
+      if (selectedSiteId && activeSiteCategories) {
+        crumbs.push({
+          label: activeSiteCategories.site.name,
+          id: 'site-detail',
+          siteId: selectedSiteId
+        });
+      }
+      if (selectedCategory) {
+        crumbs.push({
+          label: `${selectedCategory} Ledger`,
+          id: 'cat-ledger',
+          category: selectedCategory
+        });
+      }
+    } else if (currentTab === 'khatas') {
+      crumbs.push({ label: 'All Khatas', id: 'khatas-root' });
+      if (selectedAccountId && activeKhataLedger) {
+        crumbs.push({
+          label: `${activeKhataLedger.account.name} Khata`,
+          id: 'khata-detail',
+          accountId: selectedAccountId
+        });
+      }
+    } else if (currentTab === 'payments') {
+      crumbs.push({ label: 'Central Payments Register', id: 'payments-root' });
+    } else if (currentTab === 'reports') {
+      crumbs.push({ label: 'Business Reports & Rokar', id: 'reports-root' });
+    }
+
+    return crumbs;
+  };
+
+  const handleNavigateBreadcrumb = (crumb) => {
+    if (crumb.id === 'sites-root') {
+      setSelectedSiteId(null);
+      setSelectedCategory(null);
+    } else if (crumb.id === 'site-detail') {
+      setSelectedCategory(null);
+    } else if (crumb.id === 'khatas-root') {
+      setSelectedAccountId(null);
+    }
+  };
+
+  // If loading auth
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#F0F2EE] flex items-center justify-center text-xs font-bold text-ink-muted">
+        Authenticating session...
+      </div>
+    );
+  }
+
+  // If unauthenticated, show LoginScreen
+  if (!currentUser) {
+    return <LoginScreen onLoginSuccess={setCurrentUser} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F0F2EE] font-sans text-ink flex flex-col antialiased">
+      {/* Toast Notification */}
+      {notification && (
+        <div className="fixed top-4 right-4 z-50 bg-registry text-white px-4 py-2.5 rounded shadow-lg text-xs font-bold flex items-center gap-2 animate-bounce no-print">
+          <span>✓ {notification}</span>
+        </div>
+      )}
+
+      {/* Top Navbar */}
+      <Navbar
+        currentTab={currentTab}
+        setCurrentTab={(tab) => {
+          if (tab === 'sites') {
+            setSelectedSiteId(null);
+            setSelectedCategory(null);
+          } else if (tab === 'khatas') {
+            setSelectedAccountId(null);
+          }
+          setCurrentTab(tab);
+        }}
+        breadcrumbs={getBreadcrumbs()}
+        onNavigateBreadcrumb={handleNavigateBreadcrumb}
+        lang={lang}
+        setLang={setLang}
+        onResetDemo={handleResetDemo}
+        onOpenNewExpense={() => handleOpenNewExpense()}
+        onOpenPayment={() => handleOpenPayment()}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+        onOpenUserManagement={() => setIsUserManagementModalOpen(true)}
+      />
+
+      {/* Main Content Area */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* TAB 1: SITES (3-Level Hierarchy) */}
+        {currentTab === 'sites' && (
+          !selectedSiteId ? (
+            /* Level 1: All Sites Overview */
+            <SitesOverview
+              sites={sites}
+              onSelectSite={handleSelectSite}
+              onOpenNewSite={() => {
+                if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                setIsNewSiteModalOpen(true);
+              }}
+              onOpenNewExpense={handleOpenNewExpense}
+              lang={lang}
+              currentUser={currentUser}
+            />
+          ) : !selectedCategory ? (
+            /* Level 2: Site Expense Categories */
+            <SiteCategoriesView
+              categoriesData={activeSiteCategories}
+              onBack={() => setSelectedSiteId(null)}
+              onSelectCategory={handleSelectCategory}
+              onOpenNewExpense={handleOpenNewExpense}
+              onOpenPayment={handleOpenPayment}
+              onRefresh={refreshData}
+              lang={lang}
+              currentUser={currentUser}
+            />
+          ) : (
+            /* Level 3: Category Ledger (All suppliers for this category at this site) */
+            <CategoryLedgerView
+              ledgerData={activeCategoryLedger}
+              onBack={() => setSelectedCategory(null)}
+              onOpenPartyKhata={handleSelectAccount}
+              onOpenNewExpense={handleOpenNewExpense}
+              onOpenVoucher={handleOpenVoucher}
+              lang={lang}
+              currentUser={currentUser}
+            />
+          )
+        )}
+
+        {/* TAB 2: KHATAS (Supplier Accounts & Party Ledgers) */}
+        {currentTab === 'khatas' && (
+          !selectedAccountId ? (
+            <KhatasList
+              accounts={accounts}
+              onSelectAccount={handleSelectAccount}
+              onOpenNewAccount={() => {
+                if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                setIsNewAccountModalOpen(true);
+              }}
+              onOpenPayment={handleOpenPayment}
+              lang={lang}
+              currentUser={currentUser}
+            />
+          ) : (
+            <KhataDetail
+              khataData={activeKhataLedger}
+              onBack={() => setSelectedAccountId(null)}
+              onOpenPayment={handleOpenPayment}
+              onOpenVoucher={handleOpenVoucher}
+              lang={lang}
+              currentUser={currentUser}
+            />
+          )
+        )}
+
+        {/* TAB 3: PAYMENTS (Centralized Register across all sites and parties) */}
+        {currentTab === 'payments' && (
+          <PaymentsScreen
+            payments={payments}
+            sites={sites}
+            accounts={accounts}
+            onOpenRecordPayment={() => handleOpenPayment()}
+            onOpenPartyKhata={handleSelectAccount}
+            lang={lang}
+            currentUser={currentUser}
+          />
+        )}
+
+        {/* TAB 4: REPORTS */}
+        {currentTab === 'reports' && (
+          <ReportsView
+            sites={sites}
+            accounts={accounts}
+            onOpenSiteDetail={handleSelectSite}
+            onOpenKhataDetail={handleSelectAccount}
+            lang={lang}
+            currentUser={currentUser}
+          />
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-surface border-t border-[#D7D9D3] py-3 text-xs text-ink-muted no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-ink">Real Estate Site Ledger</span>
+            <span className="text-ink-light">•</span>
+            <span>Production RBAC &amp; PostgreSQL Engine</span>
+          </div>
+          {currentUser?.role === 'admin' && (
+            <button
+              onClick={handleResetDemo}
+              className="text-ink-light hover:text-ink transition-colors"
+            >
+              Reset Seed Data
+            </button>
+          )}
+        </div>
+      </footer>
+
+      {/* Modals — Only active for Admin */}
+      <NewExpenseModal
+        isOpen={isExpenseModalOpen}
+        onClose={() => setIsExpenseModalOpen(false)}
+        onSubmit={handleCreateExpense}
+        sites={sites}
+        accounts={accounts}
+        preselectedSiteId={modalPrefillSiteId}
+        preselectedCategory={modalPrefillCategory}
+        onOpenNewAccount={() => setIsNewAccountModalOpen(true)}
+        onOpenVoucher={handleOpenVoucher}
+        lang={lang}
+      />
+
+      <RecordPaymentModal
+        isOpen={isPaymentModalOpen}
+        onClose={() => setIsPaymentModalOpen(false)}
+        onSubmit={handleCreatePayment}
+        accounts={accounts}
+        sites={sites}
+        preselectedAccountId={modalPrefillAccountId}
+        preselectedSiteId={modalPrefillSiteId}
+        lang={lang}
+      />
+
+      <NewSiteModal
+        isOpen={isNewSiteModalOpen}
+        onClose={() => setIsNewSiteModalOpen(false)}
+        onSubmit={handleCreateSite}
+        lang={lang}
+      />
+
+      <NewAccountModal
+        isOpen={isNewAccountModalOpen}
+        onClose={() => setIsNewAccountModalOpen(false)}
+        onSubmit={handleCreateAccount}
+        lang={lang}
+      />
+
+      <UserManagementModal
+        isOpen={isUserManagementModalOpen}
+        onClose={() => setIsUserManagementModalOpen(false)}
+        showToast={showToast}
+      />
+
+      <VoucherModal
+        isOpen={Boolean(voucherData)}
+        onClose={() => setVoucherData(null)}
+        expense={voucherData}
+        lang={lang}
+      />
+    </div>
+  );
+}
