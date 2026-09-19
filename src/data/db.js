@@ -27,14 +27,15 @@ async function fetchJson(url, options = {}) {
 
   const res = await fetch(url, { ...options, headers });
   if (!res.ok) {
+    const rawText = await res.text();
     let errText;
     try {
-      const errJson = await res.json();
+      const errJson = JSON.parse(rawText);
       errText = errJson.error || errJson.message || JSON.stringify(errJson);
     } catch (e) {
-      errText = await res.text();
+      errText = rawText;
     }
-    throw new Error(errText || `API Error (${res.status})`);
+    throw new Error(errText || `HTTP ${res.status}: ${res.statusText}`);
   }
   return res.json();
 }
