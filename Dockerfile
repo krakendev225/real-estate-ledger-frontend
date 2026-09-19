@@ -10,14 +10,12 @@ RUN npm run build
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Nginx config for SPA routing & internal Dokploy container network proxying
-RUN echo 'upstream backend_app { \
-    server constructionmanagement-siteledgerbackend-wrw1vw:3001; \
-    server site-ledger-backend:3001 backup; \
-} \
-server { \
+# Nginx config for SPA routing & API proxying
+RUN echo 'server { \
     listen 80; \
     server_name _; \
+    \
+    resolver 127.0.0.11 valid=10s ipv6=off; \
     \
     location / { \
         root /usr/share/nginx/html; \
@@ -26,7 +24,8 @@ server { \
     } \
     \
     location /api/ { \
-        proxy_pass http://backend_app/api/; \
+        set $backend "constructionmanagement-siteledgerbackend-wrw1vw:3001"; \
+        proxy_pass http://$backend/api/; \
         proxy_http_version 1.1; \
         proxy_set_header Upgrade $http_upgrade; \
         proxy_set_header Connection "upgrade"; \
