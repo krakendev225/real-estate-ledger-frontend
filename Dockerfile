@@ -10,7 +10,7 @@ RUN npm run build
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Robust Nginx configuration for SPA routing & resilient API proxying
+# Nginx config for SPA routing & direct HTTPS API proxying to backend domain
 RUN echo 'server { \
     listen 80; \
     server_name _; \
@@ -22,13 +22,12 @@ RUN echo 'server { \
     } \
     \
     location /api/ { \
-        resolver 127.0.0.11 valid=30s; \
-        set $backend_host "site-ledger-backend"; \
-        proxy_pass http://$backend_host:3001; \
+        proxy_pass https://api-cm.thebyteprism.com/api/; \
+        proxy_ssl_server_name on; \
         proxy_http_version 1.1; \
         proxy_set_header Upgrade $http_upgrade; \
         proxy_set_header Connection "upgrade"; \
-        proxy_set_header Host $host; \
+        proxy_set_header Host api-cm.thebyteprism.com; \
         proxy_cache_bypass $http_upgrade; \
     } \
 }' > /etc/nginx/conf.d/default.conf
