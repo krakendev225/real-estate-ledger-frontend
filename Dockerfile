@@ -25,7 +25,7 @@ RUN echo 'server { \
     \
     location /api/ { \
         set $backend "constructionmanagement-siteledgerbackend-wrw1vw:3001"; \
-        proxy_pass http://$backend/api/; \
+        proxy_pass http://$backend; \
         proxy_http_version 1.1; \
         proxy_set_header Upgrade $http_upgrade; \
         proxy_set_header Connection "upgrade"; \
