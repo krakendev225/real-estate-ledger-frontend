@@ -5,11 +5,13 @@ import { translations } from '../i18n/translations';
 export default function KhatasList({
   accounts = [],
   onSelectAccount,
+  onOpenPayment,
   onOpenPaymentForAccount,
   onOpenNewAccount,
   lang = 'en',
   currentUser
 }) {
+  const handlePayment = onOpenPaymentForAccount || onOpenPayment || (() => {});
   const t = translations[lang] || translations.en;
   const isUrdu = lang === 'ur';
 
@@ -47,7 +49,7 @@ export default function KhatasList({
             </button>
           )}
           <button
-            onClick={() => onOpenPaymentForAccount(null)}
+            onClick={() => handlePayment(null)}
             className="flex items-center gap-1.5 px-4 py-2 bg-cleared text-white rounded font-bold text-xs hover:bg-emerald-700 transition-colors shadow-xs"
           >
             <Plus className="w-4 h-4" />

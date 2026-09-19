@@ -5,6 +5,7 @@ import SiteDocumentsModal from '../components/SiteDocumentsModal';
 
 export default function SiteCategoriesView({
   siteData,
+  categoriesData,
   onBack,
   onSelectCategory,
   onOpenNewExpense,
@@ -12,18 +13,19 @@ export default function SiteCategoriesView({
   lang = 'en',
   currentUser
 }) {
+  const activeData = siteData || categoriesData;
   const t = translations[lang] || translations.en;
   const isUrdu = lang === 'ur';
   const [showDocumentsModal, setShowDocumentsModal] = useState(false);
 
-  if (!siteData || !siteData.site) return null;
+  if (!activeData || !activeData.site) return null;
 
-  const { site, categories } = siteData;
+  const { site, categories } = activeData;
 
-  const totalCost = Number(siteData.totalSiteCost ?? siteData.totalCost ?? 0);
-  const paidAmount = Number(siteData.totalSitePaid ?? siteData.paidAmount ?? 0);
-  const pendingPayment = Number(siteData.totalSitePending ?? siteData.pendingPayment ?? Math.max(0, totalCost - paidAmount));
-  const documentsCount = Number(siteData.documentsCount ?? 0);
+  const totalCost = Number(activeData.totalSiteCost ?? activeData.totalCost ?? 0);
+  const paidAmount = Number(activeData.totalSitePaid ?? activeData.paidAmount ?? 0);
+  const pendingPayment = Number(activeData.totalSitePending ?? activeData.pendingPayment ?? Math.max(0, totalCost - paidAmount));
+  const documentsCount = Number(activeData.documentsCount ?? 0);
 
   const handlePrint = () => {
     window.print();

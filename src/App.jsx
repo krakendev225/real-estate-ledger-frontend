@@ -368,6 +368,7 @@ export default function App() {
           ) : !selectedCategory ? (
             /* Level 2: Site Expense Categories */
             <SiteCategoriesView
+              siteData={activeSiteCategories}
               categoriesData={activeSiteCategories}
               onBack={() => setSelectedSiteId(null)}
               onSelectCategory={handleSelectCategory}
@@ -402,11 +403,13 @@ export default function App() {
                 setIsNewAccountModalOpen(true);
               }}
               onOpenPayment={handleOpenPayment}
+              onOpenPaymentForAccount={handleOpenPayment}
               lang={lang}
               currentUser={currentUser}
             />
           ) : (
             <KhataDetail
+              ledger={activeKhataLedger}
               khataData={activeKhataLedger}
               onBack={() => setSelectedAccountId(null)}
               onOpenPayment={handleOpenPayment}
