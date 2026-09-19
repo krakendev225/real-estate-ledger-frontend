@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, Landmark, Banknote, FileCheck, AlertCircle, Building2 } from 'lucide-react';
+import { X, Check, Landmark, Banknote, FileCheck, AlertCircle, Building2, CheckSquare, Square, ListChecks } from 'lucide-react';
 import { translations } from '../i18n/translations';
+import { getSupplierOutstandingBills } from '../data/db';
 
 export default function RecordPaymentModal({
   isOpen,
@@ -17,11 +18,19 @@ export default function RecordPaymentModal({
 
   const [accountId, setAccountId] = useState(preselectedAccountId || (accounts[0] ? accounts[0].id : ''));
   const [siteId, setSiteId] = useState(preselectedSiteId || '');
-  const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('bank'); // 'cash' | 'bank' | 'cheque'
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [referenceNo, setReferenceNo] = useState('');
   const [error, setError] = useState('');
+
+  // Outstanding bills state
+  const [outstandingBills, setOutstandingBills] = useState([]);
+  const [loadingBills, setLoadingBills] = useState(false);
+  const [selectedBillIds, setSelectedBillIds] = useState([]);
+  
+  // Single-bill partial payment state
+  const [isPartial, setIsPartial] = useState(false);
+  const [customPartialAmount, setCustomPartialAmount] = useState('');
 
   // Confirmation state
   const [confirmationData, setConfirmationData] = useState(null);
@@ -40,12 +49,84 @@ export default function RecordPaymentModal({
     }
   }, [preselectedSiteId]);
 
+  // Load outstanding bills when selected supplier changes or modal opens
+  useEffect(() => {
+    if (!isOpen || !accountId) return;
+
+    let isSubscribed = true;
+    async function loadBills() {
+      setLoadingBills(true);
+      setError('');
+      try {
+        const bills = await getSupplierOutstandingBills(accountId);
+        if (isSubscribed) {
+          setOutstandingBills(bills);
+          // Default: select oldest bill if available
+          if (bills.length > 0) {
+            setSelectedBillIds([bills[0].expenseId]);
+          } else {
+            setSelectedBillIds([]);
+          }
+          setIsPartial(false);
+          setCustomPartialAmount('');
+        }
+      } catch (err) {
+        if (isSubscribed) {
+          console.error("Failed to load outstanding bills:", err);
+        }
+      } finally {
+        if (isSubscribed) setLoadingBills(false);
+      }
+    }
+
+    loadBills();
+    return () => { isSubscribed = false; };
+  }, [isOpen, accountId]);
+
   if (!isOpen) return null;
 
   const selectedAccount = accounts.find(a => a.id === accountId);
-  const currentBaqaya = selectedAccount ? Number(selectedAccount.currentBaqaya || 0) : 0;
-  const numericAmount = Number(amount) || 0;
-  const remainingBaqaya = currentBaqaya - numericAmount;
+  const selectedBills = outstandingBills.filter(b => selectedBillIds.includes(b.expenseId));
+
+  // Compute calculated payment amount & allocations
+  let calculatedAmount = 0;
+  let allocList = [];
+
+  if (selectedBills.length === 1) {
+    const singleBill = selectedBills[0];
+    if (isPartial) {
+      const partialVal = Number(customPartialAmount) || 0;
+      calculatedAmount = partialVal;
+      allocList = [{ expenseId: singleBill.expenseId, amount: partialVal }];
+    } else {
+      calculatedAmount = singleBill.remainingAmount;
+      allocList = [{ expenseId: singleBill.expenseId, amount: singleBill.remainingAmount }];
+    }
+  } else if (selectedBills.length > 1) {
+    calculatedAmount = selectedBills.reduce((sum, b) => sum + b.remainingAmount, 0);
+    allocList = selectedBills.map(b => ({ expenseId: b.expenseId, amount: b.remainingAmount }));
+  }
+
+  const handleToggleBill = (expenseId) => {
+    setError('');
+    setSelectedBillIds(prev => {
+      const exists = prev.includes(expenseId);
+      const next = exists ? prev.filter(id => id !== expenseId) : [...prev, expenseId];
+      if (next.length !== 1) {
+        setIsPartial(false);
+        setCustomPartialAmount('');
+      }
+      return next;
+    });
+  };
+
+  const handlePayAllOutstanding = () => {
+    setError('');
+    const allIds = outstandingBills.map(b => b.expenseId);
+    setSelectedBillIds(allIds);
+    setIsPartial(false);
+    setCustomPartialAmount('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -53,28 +134,40 @@ export default function RecordPaymentModal({
       setError(isUrdu ? "پارٹی منتخب کرنا لازمی ہے۔" : "Please select a party.");
       return;
     }
-    if (!amount || Number(amount) <= 0) {
-      setError(isUrdu ? "درست رقم درج کریں۔" : "Please enter a valid amount.");
+    if (selectedBills.length === 0) {
+      setError(isUrdu ? "کم از کم ایک بل منتخب کریں۔" : "Please select at least one outstanding bill to clear.");
       return;
+    }
+    if (calculatedAmount <= 0) {
+      setError(isUrdu ? "درست رقم درج کریں۔" : "Payment amount must be greater than zero.");
+      return;
+    }
+
+    if (selectedBills.length === 1 && isPartial) {
+      const singleBill = selectedBills[0];
+      if (calculatedAmount > singleBill.remainingAmount) {
+        setError(isUrdu ? "جزوی رقم باقی رقم سے زیادہ نہیں ہو سکتی۔" : `Partial amount (Rs. ${calculatedAmount}) cannot exceed remaining bill balance (Rs. ${singleBill.remainingAmount}).`);
+        return;
+      }
     }
 
     setError('');
     try {
       await onSubmit({
         accountId,
-        siteId: siteId || null,
-        amount: numericAmount,
+        siteId: siteId || (selectedBills[0] ? selectedBills[0].siteId : null),
+        amount: calculatedAmount,
         paymentMethod,
         referenceNo: referenceNo.trim(),
         date,
-        remarks: referenceNo.trim() ? `Ref: ${referenceNo.trim()}` : "Party payment settlement"
+        remarks: referenceNo.trim() ? `Ref: ${referenceNo.trim()}` : `Settlement for ${selectedBills.length} bill(s)`,
+        allocations: allocList
       });
 
-      // Show clear confirmation
       setConfirmationData({
-        partyName: selectedAccount.name,
-        amountPaid: numericAmount,
-        remainingBaqaya: remainingBaqaya
+        partyName: selectedAccount ? selectedAccount.name : '',
+        amountPaid: calculatedAmount,
+        clearedBillsCount: selectedBills.length
       });
     } catch (err) {
       setError(err.message);
@@ -82,7 +175,6 @@ export default function RecordPaymentModal({
   };
 
   const handleClose = () => {
-    setAmount('');
     setReferenceNo('');
     setConfirmationData(null);
     setError('');
@@ -98,7 +190,7 @@ export default function RecordPaymentModal({
             <Check className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-ink mb-1">
-            {isUrdu ? "ادائیگی کامیابی سے درج ہو گئی!" : "Payment Recorded!"}
+            {isUrdu ? "ادائیگی کامیابی سے درج ہو گئی!" : "Bill Clearance Recorded!"}
           </h3>
           <p className="text-xs font-semibold text-ink-muted mb-4">
             {confirmationData.partyName}
@@ -106,15 +198,15 @@ export default function RecordPaymentModal({
 
           <div className="bg-concrete/60 p-3 rounded border border-[#DCDED8] space-y-2 mb-5 text-xs text-left">
             <div className="flex items-center justify-between">
-              <span className="text-ink-muted">{isUrdu ? "ادا شدہ رقم:" : "Paid Amount:"}</span>
+              <span className="text-ink-muted">{isUrdu ? "ادا شدہ رقم:" : "Amount Paid:"}</span>
               <span className="font-bold text-cleared tabular-nums text-sm">
                 Rs. {Number(confirmationData.amountPaid).toLocaleString('en-PK')}
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-[#E0E2DC] pt-1.5">
-              <span className="text-ink-muted">{isUrdu ? "باقی بقایا:" : "Remaining Baqaya:"}</span>
-              <span className="font-black text-baqaya tabular-nums text-sm">
-                Rs. {Number(confirmationData.remainingBaqaya).toLocaleString('en-PK')}
+              <span className="text-ink-muted">{isUrdu ? "کلیئر شدہ بلز:" : "Bills Cleared:"}</span>
+              <span className="font-bold text-ink tabular-nums text-xs">
+                {confirmationData.clearedBillsCount} {confirmationData.clearedBillsCount === 1 ? 'Bill' : 'Bills'}
               </span>
             </div>
           </div>
@@ -132,15 +224,15 @@ export default function RecordPaymentModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 backdrop-blur-xs p-4 no-print">
-      <div className="bg-surface rounded-md shadow-2xl border border-[#CBD0D3] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-surface rounded-md shadow-2xl border border-[#CBD0D3] w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-5 py-3.5 bg-cleared text-white flex items-center justify-between">
           <div>
             <h2 className={`text-base font-bold tracking-tight ${isUrdu ? 'urdu-font text-lg' : ''}`}>
-              {t.recordPayment}
+              {isUrdu ? "بل کے مطابق ادائیگی درج کریں" : "Bill-Wise Supplier Payment"}
             </h2>
             <p className="text-[11px] text-white/80">
-              {isUrdu ? "پارٹی کو رقم کی ادائیگی کا اندراج" : "Settles liability on party's Khata"}
+              {isUrdu ? "کھاتے کے مخصوص بلز کلیئر کریں" : "Select specific outstanding bills to clear"}
             </p>
           </div>
           <button onClick={handleClose} className="p-1 rounded text-white/70 hover:text-white">
@@ -148,7 +240,7 @@ export default function RecordPaymentModal({
           </button>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="p-5 space-y-4 text-xs max-h-[85vh] overflow-y-auto">
           {error && (
             <div className="p-2.5 rounded bg-baqaya-bg border border-baqaya-border text-baqaya flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -175,59 +267,142 @@ export default function RecordPaymentModal({
             </select>
           </div>
 
-          {/* Current Baqaya Live Display */}
-          {selectedAccount && (
-            <div className="bg-concrete/60 p-3 rounded border border-[#DCE0D9] flex items-center justify-between">
-              <span className="font-bold text-ink-muted text-xs">
-                {isUrdu ? "موجودہ واجب الادا بقایا:" : "Current Baqaya:"}
+          {/* OUTSTANDING BILLS SELECTION SECTION */}
+          <div className="bg-[#FAFBF9] p-3.5 rounded border border-[#CBD0D3] space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-ink text-xs flex items-center gap-1.5">
+                <ListChecks className="w-4 h-4 text-cleared" />
+                <span>{isUrdu ? "واجب الادا بلز منتخب کریں" : "Outstanding Bills to Clear"}</span>
               </span>
-              <span className="text-base font-black text-baqaya tabular-nums">
-                Rs. {Number(currentBaqaya).toLocaleString('en-PK')}
-              </span>
+              {outstandingBills.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handlePayAllOutstanding}
+                  className="text-[11px] font-bold text-cleared hover:underline flex items-center gap-1"
+                >
+                  <span>{isUrdu ? "تمام بلز کلیئر کریں" : "Pay All Outstanding"}</span>
+                </button>
+              )}
+            </div>
+
+            {loadingBills ? (
+              <div className="py-4 text-center text-ink-muted italic text-xs">
+                Loading outstanding bills...
+              </div>
+            ) : outstandingBills.length === 0 ? (
+              <div className="py-4 text-center text-emerald-700 bg-emerald-50 rounded border border-emerald-200 font-semibold text-xs">
+                ✓ No outstanding bills found for this supplier.
+              </div>
+            ) : (
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                {outstandingBills.map((bill) => {
+                  const isChecked = selectedBillIds.includes(bill.expenseId);
+                  return (
+                    <div
+                      key={bill.expenseId}
+                      onClick={() => handleToggleBill(bill.expenseId)}
+                      className={`p-2.5 rounded border cursor-pointer transition-all flex items-center justify-between text-xs ${
+                        isChecked
+                          ? 'bg-emerald-50/70 border-cleared text-ink'
+                          : 'bg-surface border-[#CBD0D3] text-ink-muted hover:bg-concrete/60'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {isChecked ? (
+                          <CheckSquare className="w-4 h-4 text-cleared shrink-0" />
+                        ) : (
+                          <Square className="w-4 h-4 text-ink-light shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-bold text-ink truncate">
+                            {bill.billNo} • <span className="text-ink-muted font-normal">{bill.category}</span>
+                            {bill.siteName && <span className="text-ink-light font-normal"> ({bill.siteName})</span>}
+                          </div>
+                          <div className="text-[10px] text-ink-light">
+                            Date: {bill.date} {bill.particulars ? `• ${bill.particulars}` : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0 pl-2">
+                        <div className="font-black text-ink tabular-nums text-xs">
+                          Rs. {Number(bill.remainingAmount).toLocaleString('en-PK')}
+                        </div>
+                        {bill.paidAmount > 0 && (
+                          <div className="text-[10px] text-emerald-700 font-medium">
+                            Paid: Rs. {Number(bill.paidAmount).toLocaleString('en-PK')}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* SINGLE-BILL PARTIAL CLEARANCE OPTION */}
+          {selectedBills.length === 1 && (
+            <div className="bg-concrete/60 p-3 rounded border border-[#DCE0D9] space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-ink">{selectedBills[0].billNo} Clearance Mode:</span>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1 cursor-pointer font-semibold">
+                    <input
+                      type="radio"
+                      name="clearanceMode"
+                      checked={!isPartial}
+                      onChange={() => {
+                        setIsPartial(false);
+                        setCustomPartialAmount('');
+                      }}
+                    />
+                    <span>Full (Rs. {Number(selectedBills[0].remainingAmount).toLocaleString('en-PK')})</span>
+                  </label>
+                  <label className="flex items-center gap-1 cursor-pointer font-semibold text-baqaya">
+                    <input
+                      type="radio"
+                      name="clearanceMode"
+                      checked={isPartial}
+                      onChange={() => setIsPartial(true)}
+                    />
+                    <span>Partial</span>
+                  </label>
+                </div>
+              </div>
+
+              {isPartial && (
+                <div className="pt-1 flex items-center gap-2">
+                  <span className="font-bold text-xs text-ink-muted">Enter Partial Amount:</span>
+                  <div className="relative flex-1">
+                    <span className="absolute left-2.5 top-1.5 text-xs font-bold text-ink-light">Rs.</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max={selectedBills[0].remainingAmount}
+                      value={customPartialAmount}
+                      onChange={(e) => setCustomPartialAmount(e.target.value)}
+                      placeholder={`Max: ${selectedBills[0].remainingAmount}`}
+                      className="w-full pl-8 pr-2 py-1 bg-surface border border-[#CBD0D3] rounded text-xs font-bold text-ink tabular-nums focus:outline-none focus:border-cleared"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* Optional Site association */}
-          <div>
-            <label className="block text-[11px] font-bold text-ink-muted mb-1">
-              Associated Site (Optional)
-            </label>
-            <select
-              value={siteId}
-              onChange={(e) => setSiteId(e.target.value)}
-              className="w-full px-3 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs text-ink"
-            >
-              <option value="">— Across all sites / General Khata payment —</option>
-              {sites.map(s => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Payment Amount */}
-          <div className="bg-[#FAFBF9] p-3 rounded border border-[#E0E2DC]">
-            <div className="flex items-center justify-between mb-1">
-              <label className="font-bold text-ink text-xs">
-                {t.paymentAmount} *
-              </label>
-              {numericAmount > 0 && (
-                <span className="text-xs font-bold text-cleared tabular-nums">
-                  Rs. {Number(numericAmount).toLocaleString('en-PK')}
-                </span>
-              )}
+          {/* TOTAL PAYMENT SUMMARY DISPLAY */}
+          <div className="bg-cleared/10 p-3 rounded border border-cleared/30 flex items-center justify-between">
+            <div>
+              <span className="text-[11px] font-bold uppercase text-cleared block">
+                Total Payment Amount
+              </span>
+              <span className="text-[10px] text-ink-muted">
+                {selectedBills.length} Bill(s) Selected
+              </span>
             </div>
-            <div className="relative">
-              <span className="absolute left-3 top-2 font-bold text-ink-light text-sm">Rs.</span>
-              <input
-                type="number"
-                min="1"
-                step="any"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="e.g. 200000"
-                required
-                className="w-full pl-10 pr-3 py-2 bg-surface border border-[#CBD0D3] rounded text-base font-bold text-ink tabular-nums focus:outline-none focus:border-cleared"
-              />
+            <div className="text-xl font-black text-cleared tabular-nums">
+              Rs. {Number(calculatedAmount).toLocaleString('en-PK')}
             </div>
           </div>
 
@@ -302,7 +477,8 @@ export default function RecordPaymentModal({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-cleared text-white rounded font-bold hover:bg-emerald-700 shadow-xs flex items-center gap-1.5 text-xs transition-colors"
+              disabled={calculatedAmount <= 0 || selectedBills.length === 0}
+              className="px-5 py-2 bg-cleared text-white rounded font-bold hover:bg-emerald-700 shadow-xs flex items-center gap-1.5 text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Check className="w-4 h-4" />
               <span>{t.savePayment}</span>

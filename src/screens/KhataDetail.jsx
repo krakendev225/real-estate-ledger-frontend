@@ -13,12 +13,21 @@ export default function KhataDetail({
 }) {
   const t = translations[lang] || translations.en;
   const isUrdu = lang === 'ur';
+  const [filterStatus, setFilterStatus] = React.useState('all'); // 'all' | 'outstanding' | 'paid'
 
   if (!ledger || !ledger.account) return null;
 
   const { account, rows, totalDebit, totalCredit, finalBaqaya } = ledger;
   const isDue = finalBaqaya > 0;
   const isAdvance = finalBaqaya < 0;
+
+  const filteredRows = rows.filter(r => {
+    if (filterStatus === 'all') return true;
+    if (r.type === 'payment') return true;
+    if (filterStatus === 'outstanding') return r.status === 'unpaid' || r.status === 'partial';
+    if (filterStatus === 'paid') return r.status === 'paid';
+    return true;
+  });
 
   const handleExportExcel = () => {
     exportKhataToExcel(account, rows, { totalDebit, totalCredit, finalBaqaya });
@@ -112,11 +121,29 @@ export default function KhataDetail({
 
       {/* ================= KHATA STATEMENT TABLE ================= */}
       <div className="bg-surface rounded-md border border-[#CBD0D3] overflow-hidden shadow-xs">
-        <div className="px-4 py-2.5 bg-concrete/70 border-b border-[#CBD0D3] flex items-center justify-between text-xs font-bold text-ink">
+        <div className="px-4 py-2.5 bg-concrete/70 border-b border-[#CBD0D3] flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-ink">
           <span>COMPLETE RUNNING STATEMENT</span>
-          <span className="text-[11px] text-registry font-semibold italic">
-            Tip: Click any Site or Category to jump directly into that Category Ledger
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-ink-muted">Filter Bills:</span>
+            <button
+              onClick={() => setFilterStatus('all')}
+              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'all' ? 'bg-registry text-white' : 'bg-surface text-ink border border-[#CBD0D3]'}`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setFilterStatus('outstanding')}
+              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'outstanding' ? 'bg-baqaya text-white' : 'bg-surface text-ink border border-[#CBD0D3]'}`}
+            >
+              Outstanding
+            </button>
+            <button
+              onClick={() => setFilterStatus('paid')}
+              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'paid' ? 'bg-cleared text-white' : 'bg-surface text-ink border border-[#CBD0D3]'}`}
+            >
+              Paid
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -133,14 +160,14 @@ export default function KhataDetail({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EAECE6]">
-              {rows.length === 0 ? (
+              {filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-8 text-center text-ink-muted italic">
-                    No transactions recorded in this khata yet.
+                    No transactions match the selected filter.
                   </td>
                 </tr>
               ) : (
-                rows.map((row, idx) => (
+                filteredRows.map((row, idx) => (
                   <tr key={row.id || idx} className="hover:bg-concrete/40 transition-colors">
                     {/* Date */}
                     <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap tabular-nums">
@@ -176,11 +203,32 @@ export default function KhataDetail({
 
                     {/* Particulars */}
                     <td className="py-3 px-4 font-medium text-ink">
-                      <span>{row.particulars}</span>
-                      {row.refNo && (
-                        <span className="text-[11px] text-ink-light ml-1.5 font-mono">
-                          ({row.refNo})
-                        </span>
+                      <div>
+                        <span>{row.particulars}</span>
+                        {row.refNo && (
+                          <span className="text-[11px] text-ink-light ml-1.5 font-mono">
+                            ({row.refNo})
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Status Tag for Bill rows */}
+                      {row.type === 'bill' && (
+                        <div className="mt-1 flex items-center gap-1.5">
+                          {row.status === 'paid' ? (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              ✓ Paid
+                            </span>
+                          ) : row.status === 'partial' ? (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                              Partially Paid (Paid: Rs. {Number(row.paidAmount || 0).toLocaleString('en-PK')} • Rem: Rs. {Number(row.remainingAmount || 0).toLocaleString('en-PK')})
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold uppercase bg-red-100 text-red-800 border border-red-200">
+                              Unpaid
+                            </span>
+                          )}
+                        </div>
                       )}
                     </td>
 

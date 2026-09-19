@@ -197,6 +197,10 @@ export async function createAccount(accountData) {
   });
 }
 
+export async function getSupplierOutstandingBills(supplierId) {
+  return fetchJson(`${API_BASE}/suppliers/${supplierId}/outstanding-bills`);
+}
+
 /**
  * PAYMENTS
  */
