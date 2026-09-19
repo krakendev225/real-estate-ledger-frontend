@@ -10,8 +10,12 @@ RUN npm run build
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Nginx config for SPA routing & direct HTTPS API proxying to backend domain
-RUN echo 'server { \
+# Nginx config for SPA routing & internal Dokploy container network proxying
+RUN echo 'upstream backend_app { \
+    server constructionmanagement-siteledgerbackend-wrw1vw:3001; \
+    server site-ledger-backend:3001 backup; \
+} \
+server { \
     listen 80; \
     server_name _; \
     \
@@ -22,12 +26,14 @@ RUN echo 'server { \
     } \
     \
     location /api/ { \
-        proxy_pass https://api-cm.thebyteprism.com/api/; \
-        proxy_ssl_server_name on; \
+        proxy_pass http://backend_app/api/; \
         proxy_http_version 1.1; \
         proxy_set_header Upgrade $http_upgrade; \
         proxy_set_header Connection "upgrade"; \
-        proxy_set_header Host api-cm.thebyteprism.com; \
+        proxy_set_header Host $host; \
+        proxy_set_header X-Real-IP $remote_addr; \
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; \
+        proxy_set_header X-Forwarded-Proto $scheme; \
         proxy_cache_bypass $http_upgrade; \
     } \
 }' > /etc/nginx/conf.d/default.conf
