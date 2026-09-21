@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Search, Calendar, Landmark, Banknote, FileCheck, Building2, Filter } from 'lucide-react';
+import { Plus, Search, Landmark, Banknote, FileCheck } from 'lucide-react';
 import { translations } from '../i18n/translations';
 
 export default function PaymentsScreen({
@@ -54,9 +54,9 @@ export default function PaymentsScreen({
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D7D9D3] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-erp-border pb-4">
         <div>
-          <h1 className={`text-2xl sm:text-3xl font-black text-ink tracking-tight ${isUrdu ? 'urdu-font text-3xl' : ''}`}>
+          <h1 className={`text-xl sm:text-2xl font-bold text-ink tracking-tight ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
             {t.paymentsTitle}
           </h1>
           <p className="text-xs text-ink-muted mt-0.5">
@@ -67,22 +67,22 @@ export default function PaymentsScreen({
         {currentUser?.role === 'admin' && (
           <button
             onClick={() => onOpenPayment(null)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-cleared text-white rounded font-bold text-xs hover:bg-emerald-700 transition-colors shadow-xs"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-cleared text-white rounded-md font-bold text-xs hover:bg-emerald-700 transition-colors shadow-xs"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             <span>{t.recordPayment}</span>
           </button>
         )}
       </div>
 
-      {/* MONTHLY SUMMARY METRICS */}
+      {/* MONTHLY SUMMARY KPI METRICS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Total Payments */}
-        <div className="bg-surface p-4 rounded-md border border-[#CBD0D3] shadow-xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-ink-light block mb-1">
+        <div className="bg-surface p-4 rounded-erp border border-erp-border shadow-erp">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-light block mb-1">
             Total Payments (Filtered)
           </span>
-          <div className="text-xl sm:text-2xl font-black text-ink tabular-nums tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-ink tabular-nums tracking-tight">
             Rs. {Number(totalPaidMonth).toLocaleString('en-PK')}
           </div>
           <span className="text-[11px] text-ink-muted">
@@ -91,11 +91,11 @@ export default function PaymentsScreen({
         </div>
 
         {/* Cash Payments */}
-        <div className="bg-surface p-4 rounded-md border border-[#CBD0D3] shadow-xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block mb-1 flex items-center gap-1">
+        <div className="bg-surface p-4 rounded-erp border border-erp-border shadow-erp">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-cleared block mb-1 flex items-center gap-1">
             <Banknote className="w-3.5 h-3.5" /> Cash
           </span>
-          <div className="text-xl sm:text-2xl font-black text-emerald-700 tabular-nums tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-cleared tabular-nums tracking-tight">
             Rs. {Number(cashPaidMonth).toLocaleString('en-PK')}
           </div>
           <span className="text-[11px] text-ink-muted">
@@ -104,11 +104,11 @@ export default function PaymentsScreen({
         </div>
 
         {/* Bank Payments */}
-        <div className="bg-surface p-4 rounded-md border border-[#CBD0D3] shadow-xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block mb-1 flex items-center gap-1">
+        <div className="bg-surface p-4 rounded-erp border border-erp-border shadow-erp">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-700 block mb-1 flex items-center gap-1">
             <Landmark className="w-3.5 h-3.5" /> Bank Online
           </span>
-          <div className="text-xl sm:text-2xl font-black text-blue-700 tabular-nums tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-blue-700 tabular-nums tracking-tight">
             Rs. {Number(bankPaidMonth).toLocaleString('en-PK')}
           </div>
           <span className="text-[11px] text-ink-muted">
@@ -117,11 +117,11 @@ export default function PaymentsScreen({
         </div>
 
         {/* Cheque Payments */}
-        <div className="bg-surface p-4 rounded-md border border-[#CBD0D3] shadow-xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block mb-1 flex items-center gap-1">
+        <div className="bg-surface p-4 rounded-erp border border-erp-border shadow-erp">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-700 block mb-1 flex items-center gap-1">
             <FileCheck className="w-3.5 h-3.5" /> Cheque / Pay Order
           </span>
-          <div className="text-xl sm:text-2xl font-black text-purple-700 tabular-nums tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-purple-700 tabular-nums tracking-tight">
             Rs. {Number(chequePaidMonth).toLocaleString('en-PK')}
           </div>
           <span className="text-[11px] text-ink-muted">
@@ -131,7 +131,7 @@ export default function PaymentsScreen({
       </div>
 
       {/* FILTER BAR */}
-      <div className="bg-surface p-3 rounded-md border border-[#CBD0D3] flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+      <div className="bg-surface p-3 rounded-erp border border-erp-border flex flex-wrap items-center justify-between gap-3 text-xs shadow-erp no-print">
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Month Filter */}
           <div className="flex items-center gap-1.5">
@@ -140,7 +140,7 @@ export default function PaymentsScreen({
               type="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="px-2.5 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs text-ink font-semibold"
+              className="px-2.5 py-1.5 bg-surface border border-erp-border rounded-md text-xs text-ink font-semibold"
             />
           </div>
 
@@ -150,7 +150,7 @@ export default function PaymentsScreen({
             <select
               value={selectedSiteId}
               onChange={(e) => setSelectedSiteId(e.target.value)}
-              className="px-2.5 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs text-ink"
+              className="px-2.5 py-1.5 bg-surface border border-erp-border rounded-md text-xs text-ink"
             >
               <option value="All">All Sites</option>
               {sites.map(s => (
@@ -165,7 +165,7 @@ export default function PaymentsScreen({
             <select
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
-              className="px-2.5 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs text-ink max-w-[160px]"
+              className="px-2.5 py-1.5 bg-surface border border-erp-border rounded-md text-xs text-ink max-w-[160px]"
             >
               <option value="All">All Parties</option>
               {accounts.map(a => (
@@ -180,7 +180,7 @@ export default function PaymentsScreen({
             <select
               value={selectedMethod}
               onChange={(e) => setSelectedMethod(e.target.value)}
-              className="px-2.5 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs text-ink"
+              className="px-2.5 py-1.5 bg-surface border border-erp-border rounded-md text-xs text-ink"
             >
               <option value="All">All Methods</option>
               <option value="cash">Cash</option>
@@ -213,17 +213,17 @@ export default function PaymentsScreen({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search party or reference..."
-            className="w-full pl-9 pr-3 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs text-ink focus:outline-none focus:border-cleared"
+            className="w-full pl-9 pr-3 py-1.5 bg-surface border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-cleared"
           />
         </div>
       </div>
 
-      {/* CENTRALIZED PAYMENTS TABLE */}
-      <div className="bg-surface rounded-md border border-[#CBD0D3] overflow-hidden shadow-xs">
+      {/* CENTRALIZED PAYMENTS TABLE CONTAINER */}
+      <div className="bg-surface rounded-erp border border-erp-border overflow-hidden shadow-erp">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-xs border-collapse min-w-[650px]">
             <thead>
-              <tr className="bg-[#FAFBF9] text-ink border-b border-[#D7D9D3] font-bold text-[11px] uppercase tracking-wider">
+              <tr className="bg-erp-cardHeader text-ink border-b border-erp-border font-semibold text-[11px] uppercase tracking-wider">
                 <th className="py-3 px-4 w-28">Date</th>
                 <th className="py-3 px-4">Party / Supplier</th>
                 <th className="py-3 px-4">Site</th>
@@ -232,7 +232,7 @@ export default function PaymentsScreen({
                 <th className="py-3 px-4 text-right w-36">Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAECE6]">
+            <tbody className="divide-y divide-erp-border">
               {filteredPayments.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-8 text-center text-ink-muted italic">
@@ -241,7 +241,7 @@ export default function PaymentsScreen({
                 </tr>
               ) : (
                 filteredPayments.map((pay) => (
-                  <tr key={pay.id} className="hover:bg-concrete/40 transition-colors">
+                  <tr key={pay.id} className="hover:bg-workspace transition-colors">
                     {/* Date */}
                     <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap tabular-nums">
                       {pay.date}
@@ -280,7 +280,7 @@ export default function PaymentsScreen({
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 font-semibold text-xs">
                         {pay.paymentMethod === 'cash' ? (
-                          <span className="text-emerald-700 flex items-center gap-1">
+                          <span className="text-cleared flex items-center gap-1">
                             <Banknote className="w-3.5 h-3.5" /> Cash
                           </span>
                         ) : pay.paymentMethod === 'bank' ? (
@@ -296,7 +296,7 @@ export default function PaymentsScreen({
                     </td>
 
                     {/* Amount */}
-                    <td className="py-3 px-4 text-right font-black text-cleared tabular-nums text-sm whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-bold text-cleared tabular-nums text-xs sm:text-sm whitespace-nowrap">
                       Rs. {Number(pay.amount).toLocaleString('en-PK')}
                     </td>
                   </tr>
@@ -304,11 +304,11 @@ export default function PaymentsScreen({
               )}
             </tbody>
             <tfoot>
-              <tr className="bg-concrete/70 font-bold border-t-2 border-ink text-ink text-xs">
+              <tr className="bg-workspace font-bold border-t-2 border-ink text-ink text-xs">
                 <td colSpan="5" className="py-3 px-4 uppercase text-right tracking-wider">
                   TOTAL DISBURSED:
                 </td>
-                <td className="py-3 px-4 text-right text-base text-cleared tabular-nums whitespace-nowrap">
+                <td className="py-3 px-4 text-right text-xs sm:text-sm text-cleared tabular-nums whitespace-nowrap font-bold">
                   Rs. {Number(totalPaidMonth).toLocaleString('en-PK')}
                 </td>
               </tr>

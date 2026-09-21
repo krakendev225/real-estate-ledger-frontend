@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, BookOpen, CreditCard, FileText, Globe, RotateCcw, Plus, ChevronRight, Shield, LogOut, User } from 'lucide-react';
+import { Plus, ChevronRight, Menu, X, Shield, LogOut, User, Globe } from 'lucide-react';
 import { translations } from '../i18n/translations';
 
 export default function Navbar({
@@ -14,71 +14,76 @@ export default function Navbar({
   onOpenPayment,
   currentUser,
   onLogout,
-  onOpenUserManagement
+  onOpenUserManagement,
+  isSidebarCollapsed,
+  setIsSidebarCollapsed,
+  isMobileMenuOpen,
+  setIsMobileMenuOpen
 }) {
   const t = translations[lang] || translations.en;
   const isUrdu = lang === 'ur';
 
-  const navItems = [
-    { id: 'sites', label: t.navSites, icon: Building2 },
-    { id: 'khatas', label: t.navKhatas, icon: BookOpen },
-    { id: 'payments', label: t.navPayments, icon: CreditCard },
-    { id: 'reports', label: t.navReports, icon: FileText },
-  ];
-
   const isAdmin = currentUser?.role === 'admin';
-  const isManager = currentUser?.role === 'manager';
+
+  // Format active tab header title
+  const getTabTitle = () => {
+    if (currentTab === 'sites') return isUrdu ? "تعمیراتی سائٹس رجسٹر" : "Construction Sites Register";
+    if (currentTab === 'khatas') return isUrdu ? "سپلاءئرز و پارٹی کھاتے" : "Supplier & Party Khatas";
+    if (currentTab === 'payments') return isUrdu ? "مرکزی ادائیگی رجسٹر" : "Central Payments Register";
+    if (currentTab === 'reports') return isUrdu ? "کاروباری رپورٹس و روکڑ" : "Business Reports & Rokar Ledger";
+    return "Real Estate Site Ledger";
+  };
 
   return (
-    <header className="bg-surface border-b border-[#D7D9D3] sticky top-0 z-30 shadow-xs no-print">
-      {/* Top Header Row */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-        {/* Left: Brand Identity */}
-        <div className="flex items-center gap-3">
-          <div 
-            onClick={() => setCurrentTab('sites')}
-            className="w-9 h-9 rounded-sm bg-registry flex items-center justify-center text-white shadow-xs cursor-pointer hover:bg-registry-hover transition-colors"
+    <header className="bg-surface border-b border-erp-border sticky top-0 z-30 shadow-xs no-print h-16 flex flex-col justify-center px-4 sm:px-6">
+      <div className="flex items-center justify-between gap-4">
+        
+        {/* Left: Mobile Menu Toggle + Title & Breadcrumbs */}
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Mobile Sidebar Toggle Button */}
+          <button
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="md:hidden p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-concrete transition-colors"
+            title="Toggle Sidebar"
           >
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 
-              onClick={() => setCurrentTab('sites')}
-              className={`text-base font-bold tracking-tight text-ink cursor-pointer ${isUrdu ? 'urdu-font text-lg' : ''}`}
-            >
-              {isUrdu ? "سائٹ کھاتہ رجسٹر" : "Real Estate Site Ledger"}
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
+          {/* Title & Context */}
+          <div className="min-w-0">
+            <h1 className={`text-base sm:text-lg font-bold text-ink tracking-tight truncate ${isUrdu ? 'urdu-font text-lg' : ''}`}>
+              {getTabTitle()}
             </h1>
-            <p className="text-[11px] text-ink-muted">
-              {isUrdu ? "تعمیراتی سائٹس و سپلائر کھاتے" : "Site Costing & Supplier Khatas"}
-            </p>
+
+            {/* Breadcrumb row inline or subtitled */}
+            {breadcrumbs && breadcrumbs.length > 0 && (
+              <div className="flex items-center gap-1 text-[11px] text-ink-muted truncate mt-0.5">
+                {breadcrumbs.map((crumb, idx) => {
+                  const isLast = idx === breadcrumbs.length - 1;
+                  return (
+                    <React.Fragment key={crumb.id || idx}>
+                      {idx > 0 && <ChevronRight className="w-3 h-3 text-ink-light shrink-0" />}
+                      {isLast ? (
+                        <span className="font-bold text-ink truncate max-w-[200px]">{crumb.label}</span>
+                      ) : (
+                        <button
+                          onClick={() => onNavigateBreadcrumb(crumb)}
+                          className="hover:text-registry hover:underline transition-colors shrink-0 font-medium"
+                        >
+                          {crumb.label}
+                        </button>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Center: 4 Primary Tabs ONLY */}
-        <nav className="flex space-x-1 sm:space-x-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setCurrentTab(item.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-md transition-colors ${
-                  isActive
-                    ? 'bg-registry text-white shadow-xs'
-                    : 'text-ink-muted hover:text-ink hover:bg-concrete/70'
-                } ${isUrdu ? 'urdu-font text-base py-1.5' : ''}`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Right: Role-Aware Actions + User Profile */}
-        <div className="flex items-center gap-2">
-          {/* Action buttons — ADMIN ONLY (Manager is read-only) */}
+        {/* Right: Existing Primary Action Buttons + Admin & User Controls */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {/* Quick Action buttons (Existing triggers only - Admin only) */}
           {isAdmin && (
             currentTab === 'payments' ? (
               <button
@@ -86,12 +91,12 @@ export default function Navbar({
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-cleared text-white text-xs font-bold rounded shadow-xs hover:bg-emerald-700 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>{t.recordPayment}</span>
+                <span className="hidden sm:inline">{t.recordPayment}</span>
               </button>
             ) : (
               <button
                 onClick={() => onOpenNewExpense()}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-registry text-white text-xs font-bold rounded shadow-xs hover:bg-registry-hover transition-colors"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-registry text-white text-xs font-bold rounded shadow-xs hover:bg-registry-hover transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t.newExpense}</span>
@@ -103,36 +108,26 @@ export default function Navbar({
           {isAdmin && (
             <button
               onClick={onOpenUserManagement}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 text-xs font-bold rounded transition-colors"
+              className="hidden lg:flex items-center gap-1 px-2.5 py-1.5 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 text-xs font-bold rounded transition-colors"
               title="System Administration & User Management"
             >
               <Shield className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Admin</span>
+              <span>Admin</span>
             </button>
           )}
 
-          {/* User Role Badge */}
+          {/* Compact User Profile Pill */}
           {currentUser && (
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-concrete/60 border border-[#CBD0D3] text-xs font-bold text-ink">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-workspace border border-erp-border text-xs font-bold text-ink">
               <User className="w-3.5 h-3.5 text-ink-light" />
-              <span className="truncate max-w-[110px]">{currentUser.name || currentUser.username}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono uppercase ${
+              <span className="truncate max-w-[90px] sm:max-w-[120px]">{currentUser.name || currentUser.username}</span>
+              <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono uppercase ${
                 isAdmin ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
               }`}>
                 {currentUser.role}
               </span>
             </div>
           )}
-
-          {/* Language Toggle */}
-          <button
-            onClick={() => setLang(lang === 'en' ? 'ur' : 'en')}
-            className="flex items-center gap-1 px-2 py-1.5 text-xs font-semibold rounded border border-[#CBD0D3] bg-surface hover:bg-concrete transition-colors text-ink"
-            title="Toggle English / Urdu"
-          >
-            <Globe className="w-3.5 h-3.5 text-registry" />
-            <span className="hidden sm:inline">{lang === 'en' ? 'اردو' : 'English'}</span>
-          </button>
 
           {/* Sign Out Button */}
           {currentUser && (
@@ -146,32 +141,6 @@ export default function Navbar({
           )}
         </div>
       </div>
-
-      {/* Breadcrumbs Row (Only visible when drilled down) */}
-      {breadcrumbs && breadcrumbs.length > 0 && (
-        <div className="bg-[#FAFBF9] border-t border-[#E8EAE4] py-1.5 px-4 sm:px-6">
-          <div className="max-w-6xl mx-auto flex items-center gap-1.5 text-xs text-ink-muted overflow-x-auto">
-            {breadcrumbs.map((crumb, idx) => {
-              const isLast = idx === breadcrumbs.length - 1;
-              return (
-                <React.Fragment key={crumb.id || idx}>
-                  {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-light shrink-0" />}
-                  {isLast ? (
-                    <span className="font-bold text-ink truncate max-w-xs">{crumb.label}</span>
-                  ) : (
-                    <button
-                      onClick={() => onNavigateBreadcrumb(crumb)}
-                      className="hover:text-registry hover:underline transition-colors shrink-0 font-medium"
-                    >
-                      {crumb.label}
-                    </button>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </header>
   );
 }

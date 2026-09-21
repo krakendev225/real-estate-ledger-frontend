@@ -43,7 +43,7 @@ export default function KhataDetail({
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-ink bg-surface border border-[#CBD0D3] rounded hover:bg-concrete transition-colors shadow-xs"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-ink bg-surface border border-erp-border rounded-md hover:bg-concrete transition-colors shadow-xs"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{isUrdu ? "واپس تمام کھاتوں پر جائیں" : "Back to Khatas"}</span>
@@ -52,14 +52,14 @@ export default function KhataDetail({
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportExcel}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-[#CBD0D3] hover:bg-concrete text-xs font-semibold rounded shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-erp-border hover:bg-concrete text-xs font-semibold rounded-md shadow-xs transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-ink-light" />
             <span>{t.exportExcel}</span>
           </button>
           <button
             onClick={handlePrint}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-[#CBD0D3] hover:bg-concrete text-xs font-semibold rounded shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-erp-border hover:bg-concrete text-xs font-semibold rounded-md shadow-xs transition-colors"
           >
             <Printer className="w-3.5 h-3.5 text-ink-light" />
             <span>{t.printKhata}</span>
@@ -67,9 +67,9 @@ export default function KhataDetail({
           {currentUser?.role === 'admin' && (
             <button
               onClick={() => onOpenPayment(account.id)}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-cleared text-white hover:bg-emerald-700 text-xs font-bold rounded shadow-xs transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-cleared text-white hover:bg-emerald-700 text-xs font-bold rounded-md shadow-xs transition-colors"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               <span>{t.recordPayment}</span>
             </button>
           )}
@@ -77,13 +77,13 @@ export default function KhataDetail({
       </div>
 
       {/* Traditional Physical Khata Header */}
-      <div className="bg-surface p-5 sm:p-6 rounded-md border border-[#CBD0D3] shadow-xs">
+      <div className="bg-surface p-5 sm:p-6 rounded-erp border border-erp-border shadow-erp">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-registry bg-registry-light px-2 py-0.5 rounded border border-registry-border">
               {account.category} Khata
             </span>
-            <h1 className={`text-2xl sm:text-3xl font-black text-ink tracking-tight mt-1.5 ${isUrdu ? 'urdu-font text-3xl' : ''}`}>
+            <h1 className={`text-xl sm:text-2xl font-bold text-ink tracking-tight mt-1.5 ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
               {account.name}
             </h1>
             <div className="flex items-center gap-3 text-xs text-ink-muted mt-1">
@@ -99,11 +99,11 @@ export default function KhataDetail({
           </div>
 
           {/* Prominent Baqaya Box */}
-          <div className="text-right bg-concrete/60 p-4 rounded border border-[#DCE0D9] min-w-[200px]">
-            <span className="text-[11px] font-bold uppercase text-ink-light block">
+          <div className="text-right bg-workspace p-4 rounded-md border border-erp-border min-w-[200px]">
+            <span className="text-[10px] sm:text-[11px] font-semibold uppercase text-ink-light block">
               {t.baqaya}
             </span>
-            <div className={`text-2xl sm:text-3xl font-black tabular-nums tracking-tight mt-0.5 ${
+            <div className={`text-xl sm:text-2xl font-bold tabular-nums tracking-tight mt-0.5 ${
               isDue ? 'text-baqaya' : (isAdvance ? 'text-advance' : 'text-cleared')
             }`}>
               {isDue 
@@ -119,27 +119,27 @@ export default function KhataDetail({
         </div>
       </div>
 
-      {/* ================= KHATA STATEMENT TABLE ================= */}
-      <div className="bg-surface rounded-md border border-[#CBD0D3] overflow-hidden shadow-xs">
-        <div className="px-4 py-2.5 bg-concrete/70 border-b border-[#CBD0D3] flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-ink">
+      {/* KHATA STATEMENT TABLE CONTAINER */}
+      <div className="bg-surface rounded-erp border border-erp-border overflow-hidden shadow-erp">
+        <div className="px-4 py-2.5 bg-erp-cardHeader border-b border-erp-border flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-ink">
           <span>COMPLETE RUNNING STATEMENT</span>
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-ink-muted">Filter Bills:</span>
             <button
               onClick={() => setFilterStatus('all')}
-              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'all' ? 'bg-registry text-white' : 'bg-surface text-ink border border-[#CBD0D3]'}`}
+              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'all' ? 'bg-registry text-white' : 'bg-surface text-ink border border-erp-border'}`}
             >
               All
             </button>
             <button
               onClick={() => setFilterStatus('outstanding')}
-              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'outstanding' ? 'bg-baqaya text-white' : 'bg-surface text-ink border border-[#CBD0D3]'}`}
+              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'outstanding' ? 'bg-baqaya text-white' : 'bg-surface text-ink border border-erp-border'}`}
             >
               Outstanding
             </button>
             <button
               onClick={() => setFilterStatus('paid')}
-              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'paid' ? 'bg-cleared text-white' : 'bg-surface text-ink border border-[#CBD0D3]'}`}
+              className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterStatus === 'paid' ? 'bg-cleared text-white' : 'bg-surface text-ink border border-erp-border'}`}
             >
               Paid
             </button>
@@ -147,9 +147,9 @@ export default function KhataDetail({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-xs border-collapse min-w-[700px]">
             <thead>
-              <tr className="bg-[#FAFBF9] text-ink border-b border-[#D7D9D3] font-bold text-[11px] uppercase tracking-wider">
+              <tr className="bg-erp-cardHeader text-ink border-b border-erp-border font-semibold text-[11px] uppercase tracking-wider">
                 <th className="py-3 px-4 w-28">Date</th>
                 <th className="py-3 px-4">Site</th>
                 <th className="py-3 px-4">Category</th>
@@ -159,7 +159,7 @@ export default function KhataDetail({
                 <th className="py-3 px-4 text-right w-36">Baqaya</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAECE6]">
+            <tbody className="divide-y divide-erp-border">
               {filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-8 text-center text-ink-muted italic">
@@ -168,13 +168,13 @@ export default function KhataDetail({
                 </tr>
               ) : (
                 filteredRows.map((row, idx) => (
-                  <tr key={row.id || idx} className="hover:bg-concrete/40 transition-colors">
+                  <tr key={row.id || idx} className="hover:bg-workspace transition-colors">
                     {/* Date */}
                     <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap tabular-nums">
                       {row.date}
                     </td>
 
-                    {/* Site (Clickable to jump to Category Ledger) */}
+                    {/* Site */}
                     <td className="py-3 px-4 whitespace-nowrap">
                       {row.siteId ? (
                         <button
@@ -193,7 +193,7 @@ export default function KhataDetail({
                     {/* Category */}
                     <td className="py-3 px-4 whitespace-nowrap">
                       {row.category ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-concrete border border-[#D7D9D3] text-ink">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-workspace border border-erp-border text-ink">
                           {row.category}
                         </span>
                       ) : (
@@ -232,18 +232,18 @@ export default function KhataDetail({
                       )}
                     </td>
 
-                    {/* Debit (Bill increases Baqaya) */}
-                    <td className="py-3 px-4 text-right tabular-nums font-bold text-ink whitespace-nowrap text-sm">
+                    {/* Debit */}
+                    <td className="py-3 px-4 text-right tabular-nums font-bold text-ink whitespace-nowrap text-xs sm:text-sm">
                       {row.debit > 0 ? `Rs. ${Number(row.debit).toLocaleString('en-PK')}` : "—"}
                     </td>
 
-                    {/* Credit (Payment decreases Baqaya) */}
-                    <td className="py-3 px-4 text-right tabular-nums font-bold text-cleared whitespace-nowrap text-sm">
+                    {/* Credit */}
+                    <td className="py-3 px-4 text-right tabular-nums font-bold text-cleared whitespace-nowrap text-xs sm:text-sm">
                       {row.credit > 0 ? `Rs. ${Number(row.credit).toLocaleString('en-PK')}` : "—"}
                     </td>
 
                     {/* Running Baqaya */}
-                    <td className="py-3 px-4 text-right tabular-nums font-black whitespace-nowrap text-sm">
+                    <td className="py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap text-xs sm:text-sm">
                       <span className={
                         row.runningBalance > 0 
                           ? 'text-baqaya' 
@@ -259,17 +259,17 @@ export default function KhataDetail({
             </tbody>
             {/* Table Footer Totals */}
             <tfoot>
-              <tr className="bg-concrete/70 font-bold border-t-2 border-ink text-ink text-xs">
+              <tr className="bg-workspace font-bold border-t-2 border-ink text-ink text-xs">
                 <td colSpan="4" className="py-3 px-4 uppercase text-right tracking-wider">
                   TOTALS & NET BAQAYA:
                 </td>
-                <td className="py-3 px-4 text-right text-sm text-ink tabular-nums whitespace-nowrap">
+                <td className="py-3 px-4 text-right text-xs sm:text-sm text-ink tabular-nums whitespace-nowrap font-bold">
                   Rs. {Number(totalDebit).toLocaleString('en-PK')}
                 </td>
-                <td className="py-3 px-4 text-right text-sm text-cleared tabular-nums whitespace-nowrap">
+                <td className="py-3 px-4 text-right text-xs sm:text-sm text-cleared tabular-nums whitespace-nowrap font-bold">
                   Rs. {Number(totalCredit).toLocaleString('en-PK')}
                 </td>
-                <td className="py-3 px-4 text-right text-base tabular-nums whitespace-nowrap">
+                <td className="py-3 px-4 text-right text-xs sm:text-sm tabular-nums whitespace-nowrap font-bold">
                   <span className={
                     finalBaqaya > 0 ? 'text-baqaya' : (finalBaqaya < 0 ? 'text-advance' : 'text-cleared')
                   }>

@@ -3,8 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    font-family: 'Archivo', system-ui, sans-serif;
+  html, body {
+    font-family: 'Archivo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #F7F8F7;
+    color: #111827;
   }
 
   /* Default tabular numerals for ledger precision */
@@ -18,7 +20,7 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #EDEEE9;
+    background: #F1F2EF;
   }
   ::-webkit-scrollbar-thumb {
     background: #CBD0D3;
@@ -27,6 +29,27 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #9AA3A8;
   }
+
+  /* Dark scrollbar for sidebar */
+  .sidebar-scrollbar::-webkit-scrollbar-track {
+    background: #171515;
+  }
+  .sidebar-scrollbar::-webkit-scrollbar-thumb {
+    background: #333030;
+    border-radius: 3px;
+  }
+  .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #4B4646;
+  }
+}
+
+/* ERP Form Focus & Input Consistency */
+.erp-input {
+  @apply bg-surface border border-erp-border rounded-md px-3 py-1.5 text-xs text-ink placeholder:text-ink-light focus:outline-none focus:ring-1 focus:ring-registry focus:border-registry transition-all;
+}
+
+.erp-card {
+  @apply bg-surface border border-erp-border rounded-erp shadow-erp transition-all;
 }
 
 /* Print Stylesheet for A5 Vouchers and Clean Reports */
@@ -73,3 +96,4 @@
   font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
   line-height: 1.9;
 }
+

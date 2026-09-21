@@ -35,7 +35,7 @@ export default function SiteCategoriesView({
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-ink bg-surface border border-[#CBD0D3] rounded hover:bg-concrete transition-colors shadow-xs"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-ink bg-surface border border-erp-border rounded-md hover:bg-concrete transition-colors shadow-xs"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{isUrdu ? "تمام سائٹس" : "Back to Sites"}</span>
@@ -45,7 +45,7 @@ export default function SiteCategoriesView({
           {/* Secondary Action: Site Documents Repository */}
           <button
             onClick={() => setShowDocumentsModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-[#CBD0D3] hover:bg-concrete text-xs font-semibold rounded shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-erp-border hover:bg-concrete text-xs font-semibold rounded-md shadow-xs transition-colors"
             title="Ownership papers, land records, electricity sanctions, approvals & agreements"
           >
             <Folder className="w-3.5 h-3.5 text-ink-light" />
@@ -56,7 +56,7 @@ export default function SiteCategoriesView({
 
           <button
             onClick={handlePrint}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-[#CBD0D3] hover:bg-concrete text-xs font-semibold rounded shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-erp-border hover:bg-concrete text-xs font-semibold rounded-md shadow-xs transition-colors"
           >
             <Printer className="w-3.5 h-3.5 text-ink-light" />
             <span>{t.printReport}</span>
@@ -65,9 +65,9 @@ export default function SiteCategoriesView({
           {currentUser?.role === 'admin' && (
             <button
               onClick={() => onOpenNewExpense(site.id)}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-registry text-white hover:bg-registry-hover text-xs font-bold rounded shadow-xs transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-registry text-white hover:bg-registry-hover text-xs font-bold rounded-md shadow-xs transition-colors"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               <span>{t.newExpense}</span>
             </button>
           )}
@@ -75,13 +75,13 @@ export default function SiteCategoriesView({
       </div>
 
       {/* Site Header Card */}
-      <div className="bg-surface p-5 sm:p-6 rounded-md border border-[#CBD0D3] shadow-xs">
+      <div className="bg-surface p-5 sm:p-6 rounded-erp border border-erp-border shadow-erp">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-registry bg-registry-light px-2 py-0.5 rounded border border-registry-border">
               CONSTRUCTION SITE
             </span>
-            <h1 className={`text-2xl sm:text-3xl font-black text-ink tracking-tight mt-1.5 ${isUrdu ? 'urdu-font text-3xl' : ''}`}>
+            <h1 className={`text-xl sm:text-2xl font-bold text-ink tracking-tight mt-1.5 ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
               {site.name}
             </h1>
             {site.location && (
@@ -91,31 +91,31 @@ export default function SiteCategoriesView({
             )}
           </div>
 
-          {/* Key Figures: TOTAL COST → PAID AMOUNT → PENDING PAYMENT */}
-          <div className="flex items-center gap-6 text-right">
+          {/* KPI Financial Figures: TOTAL COST → PAID AMOUNT → PENDING PAYMENT */}
+          <div className="grid grid-cols-3 gap-4 sm:gap-6 text-right">
             <div>
-              <span className="text-[11px] font-bold uppercase text-ink-light block">
+              <span className="text-[10px] sm:text-[11px] font-semibold uppercase text-ink-light block truncate">
                 {isUrdu ? t.totalCost : "TOTAL COST"}
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-ink tabular-nums tracking-tight">
+              <div className="text-lg sm:text-2xl font-bold text-ink tabular-nums tracking-tight">
                 Rs. {totalCost.toLocaleString('en-PK')}
               </div>
             </div>
 
-            <div className="border-l border-[#E8EAE4] pl-6">
-              <span className="text-[11px] font-bold uppercase text-ink-light block">
+            <div className="border-l border-erp-border pl-4 sm:pl-6">
+              <span className="text-[10px] sm:text-[11px] font-semibold uppercase text-ink-light block truncate">
                 {isUrdu ? t.paidAmount : "PAID AMOUNT"}
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-emerald-700 tabular-nums tracking-tight">
+              <div className="text-lg sm:text-2xl font-bold text-cleared tabular-nums tracking-tight">
                 Rs. {paidAmount.toLocaleString('en-PK')}
               </div>
             </div>
 
-            <div className="border-l border-[#E8EAE4] pl-6">
-              <span className="text-[11px] font-bold uppercase text-baqaya block">
+            <div className="border-l border-erp-border pl-4 sm:pl-6">
+              <span className="text-[10px] sm:text-[11px] font-semibold uppercase text-baqaya block truncate">
                 {isUrdu ? t.pendingPayment : "PENDING PAYMENT"}
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-baqaya tabular-nums tracking-tight">
+              <div className="text-lg sm:text-2xl font-bold text-baqaya tabular-nums tracking-tight">
                 Rs. {pendingPayment.toLocaleString('en-PK')}
               </div>
             </div>
@@ -126,7 +126,7 @@ export default function SiteCategoriesView({
       {/* Section Subtitle */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-bold text-ink">
+          <h2 className="text-sm sm:text-base font-bold text-ink">
             {isUrdu ? "سائٹ کے اخراجات کی کیٹیگریز" : "Site Expenses by Category"}
           </h2>
           <p className="text-xs text-ink-muted">
@@ -137,11 +137,11 @@ export default function SiteCategoriesView({
         </div>
       </div>
 
-      {/* Categories Table / Rows: Category | Total Cost | Paid Amount | Pending Payment */}
-      <div className="bg-surface rounded-md border border-[#CBD0D3] overflow-hidden shadow-xs">
-        <table className="w-full text-left text-xs border-collapse">
+      {/* Categories Table Wrapper */}
+      <div className="bg-surface rounded-erp border border-erp-border overflow-x-auto shadow-erp">
+        <table className="w-full text-left text-xs border-collapse min-w-[600px]">
           <thead>
-            <tr className="bg-[#FAFBF9] text-ink border-b border-[#D7D9D3] font-bold text-[11px] uppercase tracking-wider">
+            <tr className="bg-erp-cardHeader text-ink border-b border-erp-border font-semibold text-[11px] uppercase tracking-wider">
               <th className="py-3 px-4">Category</th>
               <th className="py-3 px-4 text-right">Total Cost</th>
               <th className="py-3 px-4 text-right">Paid Amount</th>
@@ -149,7 +149,7 @@ export default function SiteCategoriesView({
               <th className="py-3 px-4 text-right w-36">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAECE6]">
+          <tbody className="divide-y divide-erp-border">
             {categories.map((cat) => {
               const catCost = Number(cat.totalCost ?? cat.totalSpent ?? 0);
               const catPaid = Number(cat.paidAmount ?? 0);
@@ -159,10 +159,10 @@ export default function SiteCategoriesView({
                 <tr
                   key={cat.name}
                   onClick={() => onSelectCategory(cat.name)}
-                  className="hover:bg-concrete/60 cursor-pointer transition-colors group"
+                  className="hover:bg-workspace cursor-pointer transition-colors group"
                 >
                   {/* Category Name */}
-                  <td className="py-3.5 px-4 font-bold text-sm text-ink group-hover:text-registry transition-colors">
+                  <td className="py-3 px-4 font-bold text-xs sm:text-sm text-ink group-hover:text-registry transition-colors">
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-registry/70 group-hover:bg-registry"></span>
                       <span>{cat.name}</span>
@@ -170,28 +170,28 @@ export default function SiteCategoriesView({
                   </td>
 
                   {/* Total Cost */}
-                  <td className="py-3.5 px-4 text-right font-black tabular-nums text-sm text-ink whitespace-nowrap">
+                  <td className="py-3 px-4 text-right font-bold tabular-nums text-xs sm:text-sm text-ink whitespace-nowrap">
                     Rs. {catCost.toLocaleString('en-PK')}
                   </td>
 
                   {/* Paid Amount */}
-                  <td className="py-3.5 px-4 text-right font-bold tabular-nums text-sm text-emerald-700 whitespace-nowrap">
+                  <td className="py-3 px-4 text-right font-bold tabular-nums text-xs sm:text-sm text-cleared whitespace-nowrap">
                     Rs. {catPaid.toLocaleString('en-PK')}
                   </td>
 
                   {/* Pending Payment */}
-                  <td className="py-3.5 px-4 text-right font-bold tabular-nums text-sm text-baqaya whitespace-nowrap">
+                  <td className="py-3 px-4 text-right font-bold tabular-nums text-xs sm:text-sm text-baqaya whitespace-nowrap">
                     Rs. {catPending.toLocaleString('en-PK')}
                   </td>
 
                   {/* Open Ledger Button */}
-                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectCategory(cat.name);
                       }}
-                      className="px-3 py-1 bg-surface border border-[#CBD0D3] group-hover:border-registry group-hover:bg-registry group-hover:text-white text-ink rounded font-semibold text-xs transition-colors inline-flex items-center gap-1"
+                      className="px-2.5 py-1 bg-surface border border-erp-border group-hover:border-registry group-hover:bg-registry group-hover:text-white text-ink rounded-md font-semibold text-xs transition-colors inline-flex items-center gap-1"
                     >
                       <span>Open Ledger</span>
                       <ArrowRight className="w-3 h-3" />
@@ -203,17 +203,17 @@ export default function SiteCategoriesView({
           </tbody>
           {/* Total Footer */}
           <tfoot>
-            <tr className="bg-concrete/70 font-bold border-t-2 border-ink text-ink text-xs">
-              <td className="py-3.5 px-4 uppercase font-bold tracking-wider">
+            <tr className="bg-workspace font-bold border-t-2 border-ink text-ink text-xs">
+              <td className="py-3 px-4 uppercase font-bold tracking-wider">
                 TOTAL:
               </td>
-              <td className="py-3.5 px-4 text-right text-base text-ink font-black tabular-nums whitespace-nowrap">
+              <td className="py-3 px-4 text-right text-xs sm:text-sm text-ink font-bold tabular-nums whitespace-nowrap">
                 Rs. {totalCost.toLocaleString('en-PK')}
               </td>
-              <td className="py-3.5 px-4 text-right text-base text-emerald-700 font-black tabular-nums whitespace-nowrap">
+              <td className="py-3 px-4 text-right text-xs sm:text-sm text-cleared font-bold tabular-nums whitespace-nowrap">
                 Rs. {paidAmount.toLocaleString('en-PK')}
               </td>
-              <td className="py-3.5 px-4 text-right text-base text-baqaya font-black tabular-nums whitespace-nowrap">
+              <td className="py-3 px-4 text-right text-xs sm:text-sm text-baqaya font-bold tabular-nums whitespace-nowrap">
                 Rs. {pendingPayment.toLocaleString('en-PK')}
               </td>
               <td></td>
