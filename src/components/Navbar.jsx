@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, ChevronRight, Menu, X, Shield, LogOut, User, Globe } from 'lucide-react';
+import { Plus, ChevronRight, Menu, X } from 'lucide-react';
 import { translations } from '../i18n/translations';
 
 export default function Navbar({
@@ -8,15 +8,9 @@ export default function Navbar({
   breadcrumbs = [],
   onNavigateBreadcrumb,
   lang,
-  setLang,
-  onResetDemo,
   onOpenNewExpense,
   onOpenPayment,
   currentUser,
-  onLogout,
-  onOpenUserManagement,
-  isSidebarCollapsed,
-  setIsSidebarCollapsed,
   isMobileMenuOpen,
   setIsMobileMenuOpen
 }) {
@@ -35,7 +29,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="bg-surface border-b border-erp-border sticky top-0 z-30 shadow-xs no-print h-16 flex flex-col justify-center px-4 sm:px-6">
+    <header className="bg-surface border-b border-erp-border z-30 shadow-xs no-print h-16 flex flex-col justify-center px-4 sm:px-6 shrink-0">
       <div className="flex items-center justify-between gap-4">
         
         {/* Left: Mobile Menu Toggle + Title & Breadcrumbs */}
@@ -55,7 +49,7 @@ export default function Navbar({
               {getTabTitle()}
             </h1>
 
-            {/* Breadcrumb row inline or subtitled */}
+            {/* Breadcrumb row */}
             {breadcrumbs && breadcrumbs.length > 0 && (
               <div className="flex items-center gap-1 text-[11px] text-ink-muted truncate mt-0.5">
                 {breadcrumbs.map((crumb, idx) => {
@@ -81,9 +75,8 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Right: Existing Primary Action Buttons + Admin & User Controls */}
+        {/* Right: Quick Action Buttons Only (Admin Only) */}
         <div className="flex items-center gap-2.5 shrink-0">
-          {/* Quick Action buttons (Existing triggers only - Admin only) */}
           {isAdmin && (
             currentTab === 'payments' ? (
               <button
@@ -102,42 +95,6 @@ export default function Navbar({
                 <span>{t.newExpense}</span>
               </button>
             )
-          )}
-
-          {/* Admin Tools Trigger */}
-          {isAdmin && (
-            <button
-              onClick={onOpenUserManagement}
-              className="hidden lg:flex items-center gap-1 px-2.5 py-1.5 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 text-xs font-bold rounded transition-colors"
-              title="System Administration & User Management"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span>Admin</span>
-            </button>
-          )}
-
-          {/* Compact User Profile Pill */}
-          {currentUser && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-workspace border border-erp-border text-xs font-bold text-ink">
-              <User className="w-3.5 h-3.5 text-ink-light" />
-              <span className="truncate max-w-[90px] sm:max-w-[120px]">{currentUser.name || currentUser.username}</span>
-              <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono uppercase ${
-                isAdmin ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
-              }`}>
-                {currentUser.role}
-              </span>
-            </div>
-          )}
-
-          {/* Sign Out Button */}
-          {currentUser && (
-            <button
-              onClick={onLogout}
-              className="p-1.5 text-xs text-red-600 hover:text-red-800 hover:bg-red-50 rounded border border-transparent hover:border-red-200 transition-colors"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
           )}
         </div>
       </div>

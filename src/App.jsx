@@ -340,7 +340,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-workspace font-sans text-ink flex flex-row antialiased relative overflow-x-hidden">
+    <div className="h-screen w-screen bg-workspace font-sans text-ink flex flex-row antialiased overflow-hidden">
       {/* Toast Notification */}
       {notification && (
         <div className="fixed top-4 right-4 z-50 bg-registry text-white px-4 py-2.5 rounded-md shadow-lg text-xs font-bold flex items-center gap-2 animate-bounce no-print">
@@ -349,7 +349,7 @@ export default function App() {
       )}
 
       {/* Desktop Left Sidebar */}
-      <div className="hidden md:block">
+      <div className="hidden md:block shrink-0 h-screen overflow-hidden">
         <Sidebar
           currentTab={currentTab}
           setCurrentTab={(tab) => {
@@ -401,7 +401,7 @@ export default function App() {
       )}
 
       {/* Main Content & Workspace Column */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         {/* Top Header */}
         <Navbar
           currentTab={currentTab}
@@ -427,125 +427,127 @@ export default function App() {
           setIsMobileMenuOpen={setIsMobileMenuOpen}
         />
 
-        {/* Dynamic Workspace Container */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* TAB 1: SITES */}
-          {currentTab === 'sites' && (
-            !selectedSiteId ? (
-              <SitesOverview
-                sites={sites}
-                onSelectSite={handleSelectSite}
-                onOpenNewSite={() => {
-                  if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                  setIsNewSiteModalOpen(true);
-                }}
-                onOpenNewExpense={handleOpenNewExpense}
-                lang={lang}
-                currentUser={currentUser}
-              />
-            ) : !selectedCategory ? (
-              <SiteCategoriesView
-                siteData={activeSiteCategories}
-                onBack={() => setSelectedSiteId(null)}
-                onSelectCategory={handleSelectCategory}
-                onOpenNewExpense={handleOpenNewExpense}
-                onOpenPayment={handleOpenPayment}
-                onRefresh={refreshData}
-                lang={lang}
-                currentUser={currentUser}
-              />
-            ) : (
-              <CategoryLedgerView
-                ledgerData={activeCategoryLedger}
-                onBack={() => setSelectedCategory(null)}
-                onOpenPartyKhata={handleSelectAccount}
-                onOpenNewExpense={handleOpenNewExpense}
-                onOpenVoucher={handleOpenVoucher}
-                lang={lang}
-                currentUser={currentUser}
-              />
-            )
-          )}
-
-          {/* TAB 2: KHATAS */}
-          {currentTab === 'khatas' && (
-            !selectedAccountId ? (
-              <KhatasList
-                accounts={accounts}
-                onSelectAccount={handleSelectAccount}
-                onOpenNewAccount={() => {
-                  if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                  setIsNewAccountModalOpen(true);
-                }}
-                onOpenPayment={handleOpenPayment}
-                lang={lang}
-                currentUser={currentUser}
-              />
-            ) : (
-              <KhataDetail
-                ledger={activeKhataLedger}
-                onBack={() => {
-                  setSelectedAccountId(null);
-                  if (selectedSiteId && selectedCategory) {
-                    setCurrentTab('sites');
-                  }
-                }}
-                onOpenCategoryLedger={(siteId, catName) => {
-                  handleSelectCategory(catName);
-                  if (siteId) setSelectedSiteId(siteId);
-                }}
-                onOpenPayment={handleOpenPayment}
-                onOpenVoucher={handleOpenVoucher}
-                lang={lang}
-                currentUser={currentUser}
-              />
-            )
-          )}
-
-          {/* TAB 3: PAYMENTS */}
-          {currentTab === 'payments' && (
-            <PaymentsScreen
-              payments={payments}
-              sites={sites}
-              accounts={accounts}
-              onOpenPayment={() => handleOpenPayment()}
-              onOpenPartyKhata={handleSelectAccount}
-              lang={lang}
-              currentUser={currentUser}
-            />
-          )}
-
-          {/* TAB 4: REPORTS */}
-          {currentTab === 'reports' && (
-            <ReportsView
-              sites={sites}
-              accounts={accounts}
-              onOpenSiteDetail={handleSelectSite}
-              onOpenKhataDetail={handleSelectAccount}
-              lang={lang}
-              currentUser={currentUser}
-            />
-          )}
-        </main>
-
-        {/* Footer */}
-        <footer className="bg-surface border-t border-erp-border py-3 text-xs text-ink-muted no-print mt-auto">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-ink">Real Estate Site Ledger</span>
-              <span className="text-ink-light">•</span>
-              <span>Commercial ERP Engine</span>
-            </div>
-            {currentUser?.role === 'admin' && (
-              <button
-                onClick={handleResetDemo}
-                className="text-ink-light hover:text-ink transition-colors"
-              >
-                Reset Seed Data
-              </button>
+        {/* Scrollable Main Workspace Container */}
+        <div className="flex-1 overflow-y-auto min-h-0 flex flex-col">
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            {/* TAB 1: SITES */}
+            {currentTab === 'sites' && (
+              !selectedSiteId ? (
+                <SitesOverview
+                  sites={sites}
+                  onSelectSite={handleSelectSite}
+                  onOpenNewSite={() => {
+                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                    setIsNewSiteModalOpen(true);
+                  }}
+                  onOpenNewExpense={handleOpenNewExpense}
+                  lang={lang}
+                  currentUser={currentUser}
+                />
+              ) : !selectedCategory ? (
+                <SiteCategoriesView
+                  siteData={activeSiteCategories}
+                  onBack={() => setSelectedSiteId(null)}
+                  onSelectCategory={handleSelectCategory}
+                  onOpenNewExpense={handleOpenNewExpense}
+                  onOpenPayment={handleOpenPayment}
+                  onRefresh={refreshData}
+                  lang={lang}
+                  currentUser={currentUser}
+                />
+              ) : (
+                <CategoryLedgerView
+                  ledgerData={activeCategoryLedger}
+                  onBack={() => setSelectedCategory(null)}
+                  onOpenPartyKhata={handleSelectAccount}
+                  onOpenNewExpense={handleOpenNewExpense}
+                  onOpenVoucher={handleOpenVoucher}
+                  lang={lang}
+                  currentUser={currentUser}
+                />
+              )
             )}
-          </div>
-        </footer>
+
+            {/* TAB 2: KHATAS */}
+            {currentTab === 'khatas' && (
+              !selectedAccountId ? (
+                <KhatasList
+                  accounts={accounts}
+                  onSelectAccount={handleSelectAccount}
+                  onOpenNewAccount={() => {
+                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                    setIsNewAccountModalOpen(true);
+                  }}
+                  onOpenPayment={handleOpenPayment}
+                  lang={lang}
+                  currentUser={currentUser}
+                />
+              ) : (
+                <KhataDetail
+                  ledger={activeKhataLedger}
+                  onBack={() => {
+                    setSelectedAccountId(null);
+                    if (selectedSiteId && selectedCategory) {
+                      setCurrentTab('sites');
+                    }
+                  }}
+                  onOpenCategoryLedger={(siteId, catName) => {
+                    handleSelectCategory(catName);
+                    if (siteId) setSelectedSiteId(siteId);
+                  }}
+                  onOpenPayment={handleOpenPayment}
+                  onOpenVoucher={handleOpenVoucher}
+                  lang={lang}
+                  currentUser={currentUser}
+                />
+              )
+            )}
+
+            {/* TAB 3: PAYMENTS */}
+            {currentTab === 'payments' && (
+              <PaymentsScreen
+                payments={payments}
+                sites={sites}
+                accounts={accounts}
+                onOpenPayment={() => handleOpenPayment()}
+                onOpenPartyKhata={handleSelectAccount}
+                lang={lang}
+                currentUser={currentUser}
+              />
+            )}
+
+            {/* TAB 4: REPORTS */}
+            {currentTab === 'reports' && (
+              <ReportsView
+                sites={sites}
+                accounts={accounts}
+                onOpenSiteDetail={handleSelectSite}
+                onOpenKhataDetail={handleSelectAccount}
+                lang={lang}
+                currentUser={currentUser}
+              />
+            )}
+          </main>
+
+          {/* Footer inside scroll container */}
+          <footer className="bg-surface border-t border-erp-border py-3 text-xs text-ink-muted no-print mt-auto shrink-0">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-ink">Real Estate Site Ledger</span>
+                <span className="text-ink-light">•</span>
+                <span>Commercial ERP Engine</span>
+              </div>
+              {currentUser?.role === 'admin' && (
+                <button
+                  onClick={handleResetDemo}
+                  className="text-ink-light hover:text-ink transition-colors"
+                >
+                  Reset Seed Data
+                </button>
+              )}
+            </div>
+          </footer>
+        </div>
       </div>
 
       {/* Modals — Only active for Admin */}
