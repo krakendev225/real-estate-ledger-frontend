@@ -152,6 +152,13 @@ export async function createSite(siteData) {
   });
 }
 
+export async function updateSite(siteId, updates) {
+  return fetchJson(`${API_BASE}/sites/${siteId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
 /**
  * EXPENSES
  */
@@ -255,8 +262,8 @@ export async function createSiteDocument(docData) {
   });
 }
 
-export async function deleteSiteDocument(id) {
-  return fetchJson(`${API_BASE}/sites/any/documents/${id}`, {
+export async function deleteSiteDocument(id, siteId = 'any') {
+  return fetchJson(`${API_BASE}/sites/${siteId}/documents/${id}`, {
     method: 'DELETE'
   });
 }

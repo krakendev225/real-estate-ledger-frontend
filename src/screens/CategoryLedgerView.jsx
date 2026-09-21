@@ -43,6 +43,7 @@ export default function CategoryLedgerView({
   onOpenNewExpense,
   onOpenClearPayment,
   onOpenVoucher,
+  highlightExpenseId = null,
   lang = 'en',
   currentUser
 }) {
@@ -176,8 +177,12 @@ export default function CategoryLedgerView({
               ) : (
                 expenses.map((exp) => {
                   const partyName = exp.party || exp.accountName || 'Vendor';
+                  const isHighlighted = highlightExpenseId && exp.id === highlightExpenseId;
                   return (
-                    <tr key={exp.id} className="hover:bg-workspace transition-colors">
+                    <tr
+                      key={exp.id}
+                      className={`transition-colors ${isHighlighted ? 'bg-amber-50/80 border-l-4 border-l-amber-500 font-semibold' : 'hover:bg-workspace'}`}
+                    >
                       <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap tabular-nums">{exp.date}</td>
 
                       <td className="py-3 px-4 whitespace-nowrap">

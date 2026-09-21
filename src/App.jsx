@@ -25,6 +25,7 @@ import {
   getSiteCategories,
   getSiteCategoryLedger,
   createSite,
+  updateSite,
   listAccounts,
   getAccountLedger,
   createAccount,
@@ -55,6 +56,7 @@ export default function App() {
   const [selectedSiteId, setSelectedSiteId] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedAccountId, setSelectedAccountId] = useState(null);
+  const [highlightExpenseId, setHighlightExpenseId] = useState(null);
 
   const [lang, setLang] = useState('en'); // 'en' | 'ur'
 
@@ -164,6 +166,15 @@ export default function App() {
   // Navigate into Category Ledger
   const handleSelectCategory = (catName) => {
     setSelectedCategory(catName);
+    setHighlightExpenseId(null);
+    setCurrentTab('sites');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenSiteCategory = (siteId, catName, expId = null) => {
+    if (siteId) setSelectedSiteId(siteId);
+    if (catName) setSelectedCategory(catName);
+    setHighlightExpenseId(expId || null);
     setCurrentTab('sites');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -224,6 +235,21 @@ export default function App() {
       refreshData();
     } catch (err) {
       alert(err.message || "Failed to create site");
+    }
+  };
+
+  const handleToggleSiteStatus = async (siteId, currentStatus) => {
+    if (currentUser?.role === 'manager') {
+      showToast('Manager role is read-only.');
+      return;
+    }
+    const nextStatus = currentStatus === 'inactive' ? 'active' : 'inactive';
+    try {
+      await updateSite(siteId, { status: nextStatus });
+      showToast(`Site status updated to ${nextStatus}`);
+      await refreshData();
+    } catch (err) {
+      alert(err.message || "Failed to update site status");
     }
   };
 
@@ -484,6 +510,7 @@ export default function App() {
                     setIsNewSiteModalOpen(true);
                   }}
                   onOpenNewExpense={handleOpenNewExpense}
+                  onToggleSiteStatus={handleToggleSiteStatus}
                   lang={lang}
                   currentUser={currentUser}
                 />
@@ -494,6 +521,7 @@ export default function App() {
                   onSelectCategory={handleSelectCategory}
                   onOpenNewExpense={handleOpenNewExpense}
                   onOpenPayment={handleOpenPayment}
+                  onToggleSiteStatus={handleToggleSiteStatus}
                   onRefresh={refreshData}
                   lang={lang}
                   currentUser={currentUser}
@@ -501,7 +529,10 @@ export default function App() {
               ) : (
                 <CategoryLedgerView
                   ledgerData={activeCategoryLedger}
-                  onBack={() => setSelectedCategory(null)}
+                  onBack={() => {
+                    setSelectedCategory(null);
+                    setHighlightExpenseId(null);
+                  }}
                   onOpenPartyKhata={handleSelectAccount}
                   onOpenNewExpense={handleOpenNewExpense}
                   onOpenClearPayment={(exp) => {
@@ -509,6 +540,7 @@ export default function App() {
                     setClearPaymentExpense(exp);
                   }}
                   onOpenVoucher={handleOpenVoucher}
+                  highlightExpenseId={highlightExpenseId}
                   lang={lang}
                   currentUser={currentUser}
                 />
@@ -558,6 +590,7 @@ export default function App() {
                 accounts={accounts}
                 onOpenPayment={() => handleOpenPayment()}
                 onOpenPartyKhata={handleSelectAccount}
+                onOpenSiteCategory={handleOpenSiteCategory}
                 lang={lang}
                 currentUser={currentUser}
               />

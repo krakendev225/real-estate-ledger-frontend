@@ -8,6 +8,7 @@ export default function SiteCategoriesView({
   onBack,
   onSelectCategory,
   onOpenNewExpense,
+  onToggleSiteStatus,
   onRefresh,
   lang = 'en',
   currentUser
@@ -78,9 +79,32 @@ export default function SiteCategoriesView({
       <div className="bg-surface p-5 sm:p-6 rounded-erp border border-erp-border shadow-erp">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-registry bg-registry-light px-2 py-0.5 rounded border border-registry-border">
-              CONSTRUCTION SITE
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-registry bg-registry-light px-2 py-0.5 rounded border border-registry-border">
+                CONSTRUCTION SITE
+              </span>
+              {currentUser?.role === 'admin' ? (
+                <button
+                  onClick={() => onToggleSiteStatus && onToggleSiteStatus(site.id, site.status || 'active')}
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border transition-colors ${
+                    site.status === 'inactive'
+                      ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  }`}
+                  title="Click to toggle Active / Inactive status"
+                >
+                  {site.status === 'inactive' ? 'Inactive' : 'Active'}
+                </button>
+              ) : (
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                  site.status === 'inactive'
+                    ? 'bg-red-50 text-red-700 border-red-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                }`}>
+                  {site.status === 'inactive' ? 'Inactive' : 'Active'}
+                </span>
+              )}
+            </div>
             <h1 className={`text-xl sm:text-2xl font-bold text-ink tracking-tight mt-1.5 ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
               {site.name}
             </h1>
