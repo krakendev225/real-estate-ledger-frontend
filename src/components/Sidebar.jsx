@@ -31,10 +31,10 @@ export default function Sidebar({
 
   // Navigation Items matching existing tabs
   const navItems = [
-    { id: 'sites', label: t.navSites || "Construction Sites", icon: Building2, group: isUrdu ? "ماسٹر لیجر" : "OVERVIEW" },
-    { id: 'khatas', label: t.navKhatas || "Party Khatas", icon: BookOpen, group: isUrdu ? "ماسٹر لیجر" : "OVERVIEW" },
-    { id: 'payments', label: t.navPayments || "Payments Register", icon: CreditCard, group: isUrdu ? "لین دین" : "TRANSACTIONS" },
-    { id: 'reports', label: t.navReports || "Reports & Rokar", icon: FileText, group: isUrdu ? "رپورٹس" : "TRANSACTIONS" },
+    { id: 'sites', label: t.navSites || "Construction Sites", icon: Building2 },
+    { id: 'khatas', label: t.navKhatas || "Party Khatas", icon: BookOpen },
+    { id: 'payments', label: t.navPayments || "Payments Register", icon: CreditCard },
+    { id: 'reports', label: t.navReports || "Reports & Rokar", icon: FileText },
   ];
 
   return (
@@ -44,43 +44,60 @@ export default function Sidebar({
       }`}
     >
       {/* Brand Header */}
-      <div className="h-16 px-3 flex items-center justify-between border-b border-sidebar-border shrink-0">
-        <div
-          onClick={() => setCurrentTab('sites')}
-          className="flex items-center gap-3 cursor-pointer overflow-hidden py-1"
-          title="Real Estate Site Ledger"
-        >
-          {/* Logo Badge */}
-          <div className="w-9 h-9 rounded-md bg-registry flex items-center justify-center text-white shrink-0 shadow-sm border border-registry-border">
-            <Building2 className="w-5 h-5" />
-          </div>
-
-          {!isCollapsed && (
-            <div className="min-w-0 flex-1">
-              <h1 className={`text-xs font-black tracking-wider text-white uppercase truncate ${isUrdu ? 'urdu-font text-sm font-bold' : ''}`}>
-                {isUrdu ? "سائٹ کھاتہ" : "REAL ESTATE LEDGER"}
-              </h1>
-              <p className="text-[10px] text-sidebar-text truncate">
-                {isUrdu ? "تعمیراتی سسٽم" : "Commercial ERP v1.2"}
-              </p>
+      <div
+        className={`h-16 border-b border-sidebar-border shrink-0 flex items-center ${
+          isCollapsed ? 'justify-center px-0' : 'justify-between px-3'
+        }`}
+      >
+        {isCollapsed ? (
+          /* Collapsed Top Control: Centered Expand/Collapse Button */
+          <button
+            onClick={() => setIsCollapsed(false)}
+            className="w-10 h-10 rounded-md bg-registry hover:bg-registry-hover text-white flex items-center justify-center transition-colors shadow-xs border border-registry-border"
+            title="Expand Sidebar"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        ) : (
+          /* Expanded Brand Header */
+          <>
+            <div
+              onClick={() => setCurrentTab('sites')}
+              className="flex items-center gap-3 cursor-pointer overflow-hidden py-1 min-w-0"
+              title="Real Estate Site Ledger"
+            >
+              <div className="w-9 h-9 rounded-md bg-registry flex items-center justify-center text-white shrink-0 shadow-sm border border-registry-border">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className={`text-xs font-black tracking-wider text-white uppercase truncate ${isUrdu ? 'urdu-font text-sm font-bold' : ''}`}>
+                  {isUrdu ? "سائٹ کھاتہ" : "REAL ESTATE LEDGER"}
+                </h1>
+                <p className="text-[10px] text-sidebar-text truncate">
+                  {isUrdu ? "تعمیراتی سسٽم" : "Commercial ERP v1.2"}
+                </p>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Desktop Sidebar Collapse Toggle */}
-        <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-1.5 rounded-md text-sidebar-text hover:text-white hover:bg-sidebar-hover transition-colors hidden md:flex items-center justify-center"
-          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-        >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
+            <button
+              onClick={() => setIsCollapsed(true)}
+              className="p-1.5 rounded-md text-sidebar-text hover:text-white hover:bg-sidebar-hover transition-colors hidden md:flex items-center justify-center shrink-0"
+              title="Collapse Sidebar"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Main Navigation */}
-      <div className="flex-1 py-4 px-2 space-y-6 overflow-y-auto sidebar-scrollbar">
+      <div
+        className={`flex-1 py-4 space-y-6 overflow-y-auto sidebar-scrollbar ${
+          isCollapsed ? 'px-0' : 'px-2'
+        }`}
+      >
         {/* Nav Group 1: OVERVIEW */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {!isCollapsed && (
             <div className="px-2.5 mb-1 text-[10px] font-bold tracking-widest text-gray-400 uppercase">
               {isUrdu ? "بنیادی کھاتے" : "OVERVIEW"}
@@ -94,19 +111,26 @@ export default function Sidebar({
                 key={item.id}
                 onClick={() => setCurrentTab(item.id)}
                 title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center gap-3 px-2.5 py-2.5 rounded-md text-xs font-semibold transition-all group relative ${
+                className={`transition-all group relative border ${
+                  isCollapsed
+                    ? 'w-10 h-10 mx-auto flex items-center justify-center rounded-md'
+                    : 'w-full flex items-center gap-3 px-2.5 py-2.5 rounded-md text-xs font-semibold'
+                } ${
                   isActive
-                    ? 'bg-registry text-white font-bold shadow-xs border border-registry-border'
-                    : 'text-sidebar-text hover:text-white hover:bg-sidebar-hover'
+                    ? 'bg-registry text-white font-bold shadow-xs border-registry-border'
+                    : 'text-sidebar-text hover:text-white hover:bg-sidebar-hover border-transparent'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-white'}`} />
+                <Icon
+                  className={`shrink-0 ${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${
+                    isActive ? 'text-white' : 'text-gray-400 group-hover:text-white'
+                  }`}
+                />
                 {!isCollapsed && (
                   <span className={`truncate ${isUrdu ? 'urdu-font text-sm' : ''}`}>
                     {item.label}
                   </span>
                 )}
-                {/* Active Indicator Bar when expanded */}
                 {isActive && !isCollapsed && (
                   <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
                 )}
@@ -116,7 +140,7 @@ export default function Sidebar({
         </div>
 
         {/* Nav Group 2: TRANSACTIONS & REPORTS */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {!isCollapsed && (
             <div className="px-2.5 mb-1 text-[10px] font-bold tracking-widest text-gray-400 uppercase">
               {isUrdu ? "لین دین و رپورٹس" : "TRANSACTIONS"}
@@ -130,13 +154,21 @@ export default function Sidebar({
                 key={item.id}
                 onClick={() => setCurrentTab(item.id)}
                 title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center gap-3 px-2.5 py-2.5 rounded-md text-xs font-semibold transition-all group relative ${
+                className={`transition-all group relative border ${
+                  isCollapsed
+                    ? 'w-10 h-10 mx-auto flex items-center justify-center rounded-md'
+                    : 'w-full flex items-center gap-3 px-2.5 py-2.5 rounded-md text-xs font-semibold'
+                } ${
                   isActive
-                    ? 'bg-registry text-white font-bold shadow-xs border border-registry-border'
-                    : 'text-sidebar-text hover:text-white hover:bg-sidebar-hover'
+                    ? 'bg-registry text-white font-bold shadow-xs border-registry-border'
+                    : 'text-sidebar-text hover:text-white hover:bg-sidebar-hover border-transparent'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-white'}`} />
+                <Icon
+                  className={`shrink-0 ${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${
+                    isActive ? 'text-white' : 'text-gray-400 group-hover:text-white'
+                  }`}
+                />
                 {!isCollapsed && (
                   <span className={`truncate ${isUrdu ? 'urdu-font text-sm' : ''}`}>
                     {item.label}
@@ -152,17 +184,25 @@ export default function Sidebar({
       </div>
 
       {/* Footer Section: Language Switcher, User & Status */}
-      <div className="p-2 border-t border-sidebar-border shrink-0 space-y-1">
+      <div
+        className={`border-t border-sidebar-border shrink-0 space-y-1.5 ${
+          isCollapsed ? 'py-3 px-0' : 'p-2'
+        }`}
+      >
         {/* Admin Management Trigger */}
         {isAdmin && (
           <button
             onClick={onOpenUserManagement}
-            title={isCollapsed ? "Admin Tools" : undefined}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold text-purple-300 hover:text-white hover:bg-purple-950/40 border border-purple-900/40 transition-colors ${
-              isCollapsed ? 'justify-center' : ''
+            title={isCollapsed ? "System Admin" : undefined}
+            className={`transition-colors border ${
+              isCollapsed
+                ? 'w-10 h-10 mx-auto flex items-center justify-center rounded-md text-purple-300 hover:text-white hover:bg-purple-950/40 border-purple-900/40'
+                : 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold text-purple-300 hover:text-white hover:bg-purple-950/40 border-purple-900/40'
             }`}
           >
-            <Shield className="w-4 h-4 text-purple-400 shrink-0" />
+            <Shield
+              className={`text-purple-400 shrink-0 ${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'}`}
+            />
             {!isCollapsed && <span className="truncate">System Admin</span>}
           </button>
         )}
@@ -171,11 +211,15 @@ export default function Sidebar({
         <button
           onClick={() => setLang(lang === 'en' ? 'ur' : 'en')}
           title={isCollapsed ? (lang === 'en' ? 'اردو' : 'English') : undefined}
-          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold text-sidebar-text hover:text-white hover:bg-sidebar-hover transition-colors ${
-            isCollapsed ? 'justify-center' : ''
+          className={`transition-colors border ${
+            isCollapsed
+              ? 'w-10 h-10 mx-auto flex items-center justify-center rounded-md text-sidebar-text hover:text-white hover:bg-sidebar-hover border-transparent'
+              : 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold text-sidebar-text hover:text-white hover:bg-sidebar-hover border-transparent'
           }`}
         >
-          <Globe className="w-4 h-4 text-gray-400 shrink-0" />
+          <Globe
+            className={`text-gray-400 shrink-0 ${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'}`}
+          />
           {!isCollapsed && (
             <span className="truncate">
               {lang === 'en' ? 'اردو (Urdu)' : 'English'}
@@ -183,14 +227,32 @@ export default function Sidebar({
           )}
         </button>
 
-        {/* User Card */}
-        {currentUser && (
-          <div className={`pt-2 mt-1 border-t border-sidebar-border flex items-center justify-between gap-2 px-2.5 py-1.5 ${isCollapsed ? 'flex-col items-center' : ''}`}>
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-sidebar-hover flex items-center justify-center text-white border border-sidebar-border shrink-0">
-                <User className="w-3.5 h-3.5 text-gray-300" />
+        {/* User Card & Logout */}
+        {currentUser &&
+          (isCollapsed ? (
+            /* Collapsed User & Logout Controls */
+            <div className="space-y-1.5 pt-1.5 border-t border-sidebar-border">
+              <div
+                title={`${currentUser.name || currentUser.username} (${currentUser.role})`}
+                className="w-10 h-10 mx-auto rounded-md bg-sidebar-hover flex items-center justify-center text-white border border-sidebar-border shrink-0"
+              >
+                <User className="w-5 h-5 text-gray-300" />
               </div>
-              {!isCollapsed && (
+              <button
+                onClick={onLogout}
+                title="Sign Out"
+                className="w-10 h-10 mx-auto flex items-center justify-center rounded-md text-sidebar-text hover:text-red-400 hover:bg-sidebar-hover border border-transparent transition-colors"
+              >
+                <LogOut className="w-5 h-5" />
+              </button>
+            </div>
+          ) : (
+            /* Expanded User Card */
+            <div className="pt-2 mt-1 border-t border-sidebar-border flex items-center justify-between gap-2 px-2.5 py-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-sidebar-hover flex items-center justify-center text-white border border-sidebar-border shrink-0">
+                  <User className="w-3.5 h-3.5 text-gray-300" />
+                </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-white truncate">
                     {currentUser.name || currentUser.username}
@@ -199,18 +261,17 @@ export default function Sidebar({
                     {currentUser.role}
                   </p>
                 </div>
-              )}
-            </div>
+              </div>
 
-            <button
-              onClick={onLogout}
-              title="Sign Out"
-              className="p-1 text-sidebar-text hover:text-red-400 hover:bg-sidebar-hover rounded transition-colors shrink-0"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        )}
+              <button
+                onClick={onLogout}
+                title="Sign Out"
+                className="p-1 text-sidebar-text hover:text-red-400 hover:bg-sidebar-hover rounded transition-colors shrink-0"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
 
         {/* Bottom System Status */}
         {!isCollapsed && (
