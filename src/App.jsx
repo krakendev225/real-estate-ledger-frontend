@@ -14,6 +14,7 @@ import ReportsView from './screens/ReportsView';
 
 import NewExpenseModal from './components/NewExpenseModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
+import ClearPaymentModal from './components/ClearPaymentModal';
 import NewSiteModal from './components/NewSiteModal';
 import NewAccountModal from './components/NewAccountModal';
 import VoucherModal from './components/VoucherModal';
@@ -68,6 +69,7 @@ export default function App() {
   // Modal States
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [clearPaymentExpense, setClearPaymentExpense] = useState(null);
   const [isNewSiteModalOpen, setIsNewSiteModalOpen] = useState(false);
   const [isNewAccountModalOpen, setIsNewAccountModalOpen] = useState(false);
   const [isUserManagementModalOpen, setIsUserManagementModalOpen] = useState(false);
@@ -461,6 +463,10 @@ export default function App() {
                   onBack={() => setSelectedCategory(null)}
                   onOpenPartyKhata={handleSelectAccount}
                   onOpenNewExpense={handleOpenNewExpense}
+                  onOpenClearPayment={(exp) => {
+                    if (currentUser?.role === 'manager') return showToast('Manager role is read-only.');
+                    setClearPaymentExpense(exp);
+                  }}
                   onOpenVoucher={handleOpenVoucher}
                   lang={lang}
                   currentUser={currentUser}
@@ -572,6 +578,14 @@ export default function App() {
         sites={sites}
         preselectedAccountId={modalPrefillAccountId}
         preselectedSiteId={modalPrefillSiteId}
+        lang={lang}
+      />
+
+      <ClearPaymentModal
+        isOpen={Boolean(clearPaymentExpense)}
+        onClose={() => setClearPaymentExpense(null)}
+        onSubmit={handleCreatePayment}
+        expense={clearPaymentExpense}
         lang={lang}
       />
 

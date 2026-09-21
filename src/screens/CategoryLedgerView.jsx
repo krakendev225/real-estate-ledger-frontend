@@ -41,6 +41,7 @@ export default function CategoryLedgerView({
   onBack,
   onOpenPartyKhata,
   onOpenNewExpense,
+  onOpenClearPayment,
   onOpenVoucher,
   lang = 'en',
   currentUser
@@ -117,13 +118,13 @@ export default function CategoryLedgerView({
           <div className="bg-workspace p-4 rounded-md border border-erp-border">
             <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-ink-light block mb-1">Total Cost</span>
             <div className="text-xl sm:text-2xl font-bold text-ink tabular-nums tracking-tight">Rs. {fmt(totalCategoryCost)}</div>
-            <span className="text-[10px] text-ink-muted">{expenses.length} {expenses.length === 1 ? 'delivery' : 'deliveries'} recorded</span>
+            <span className="text-[10px] text-ink-muted">{expenses.length} {expenses.length === 1 ? 'entry' : 'entries'} recorded</span>
           </div>
 
           <div className="bg-emerald-50/70 p-4 rounded-md border border-emerald-200">
             <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-cleared block mb-1">Paid Amount</span>
             <div className="text-xl sm:text-2xl font-bold text-cleared tabular-nums tracking-tight">Rs. {fmt(categoryPaidAmount)}</div>
-            <span className="text-[10px] text-cleared opacity-80">Cleared against {category} bills</span>
+            <span className="text-[10px] text-cleared opacity-80">Cleared against {category} expenses</span>
           </div>
 
           <div className={`p-4 rounded-md border ${categoryPendingPayment > 0 ? 'bg-red-50/70 border-red-200' : 'bg-workspace border-erp-border'}`}>
@@ -140,24 +141,12 @@ export default function CategoryLedgerView({
         </div>
       </div>
 
-      {/* Unallocated Advance Banner */}
-      {unallocatedAmount > 0 && (
-        <div className="flex items-start gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-900">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-          <div>
-            <span className="font-bold">Rs. {fmt(unallocatedAmount)} recorded as advance / general payment</span>
-            {' '}in this category - not linked to a specific bill row. The category totals above are correct;
-            individual rows may show higher pending amounts until payments are tagged to specific bills.
-          </div>
-        </div>
-      )}
-
       {/* Transactions Table Container */}
       <div className="bg-surface rounded-erp border border-erp-border overflow-hidden shadow-erp">
         <div className="px-4 py-2.5 bg-erp-cardHeader border-b border-erp-border flex items-center justify-between text-xs font-bold text-ink">
           <span>{category.toUpperCase()} TRANSACTIONS REGISTER</span>
-          <span className="text-[11px] text-registry font-semibold italic">
-            Click supplier name to open their Party Khata
+          <span className="text-[11px] text-ink-muted font-semibold">
+            Clear payments directly against specific site expenses
           </span>
         </div>
 
@@ -166,7 +155,7 @@ export default function CategoryLedgerView({
             <thead>
               <tr className="bg-erp-cardHeader text-ink border-b border-erp-border font-semibold text-[11px] uppercase tracking-wider">
                 <th className="py-3 px-4 w-28">Date</th>
-                <th className="py-3 px-4">Supplier / Party (Khata)</th>
+                <th className="py-3 px-4">Party / Vendor</th>
                 <th className="py-3 px-4">Particulars and Description</th>
                 <th className="py-3 px-4 text-center">Qty / Measure</th>
                 <th className="py-3 px-4 text-center">Vehicle #</th>
@@ -185,92 +174,94 @@ export default function CategoryLedgerView({
                   </td>
                 </tr>
               ) : (
-                expenses.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-workspace transition-colors">
-                    <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap tabular-nums">{exp.date}</td>
+                expenses.map((exp) => {
+                  const partyName = exp.party || exp.accountName || 'Vendor';
+                  return (
+                    <tr key={exp.id} className="hover:bg-workspace transition-colors">
+                      <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap tabular-nums">{exp.date}</td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <button
-                        onClick={() => onOpenPartyKhata(exp.accountId)}
-                        className="text-left font-bold text-registry hover:underline flex items-center gap-1 group/btn"
-                        title={`Open ${exp.accountName} Khata`}
-                      >
-                        <span>{exp.accountName}</span>
-                        <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover/btn:opacity-100" />
-                      </button>
-                      {exp.billNo && (
-                        <span className="text-[10px] text-ink-light font-mono block">Bill: {exp.billNo}</span>
-                      )}
-                    </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="font-bold text-ink">{partyName}</div>
+                        {exp.billNo && (
+                          <span className="text-[10px] text-ink-light font-mono block">Bill: {exp.billNo}</span>
+                        )}
+                      </td>
 
-                    <td className="py-3 px-4 font-medium text-ink max-w-xs">
-                      <div>{exp.particulars}</div>
-                      {exp.remarks && <div className="text-[10px] text-ink-light italic">{exp.remarks}</div>}
-                    </td>
+                      <td className="py-3 px-4 font-medium text-ink max-w-xs">
+                        <div>{exp.particulars}</div>
+                        {exp.remarks && <div className="text-[10px] text-ink-light italic">{exp.remarks}</div>}
+                      </td>
 
-                    <td className="py-3 px-4 text-center tabular-nums font-semibold text-ink whitespace-nowrap">
-                      {exp.quantity ? `${exp.quantity} ${exp.unit || ''}`.trim() : '---'}
-                    </td>
+                      <td className="py-3 px-4 text-center tabular-nums font-semibold text-ink whitespace-nowrap">
+                        {exp.quantity ? (
+                          <div>
+                            <div>{exp.quantity} {exp.unit || ''}</div>
+                            {exp.unitRate && (
+                              <div className="text-[10px] text-ink-light">@ Rs. {fmt(exp.unitRate)}</div>
+                            )}
+                          </div>
+                        ) : '---'}
+                      </td>
 
-                    <td className="py-3 px-4 text-center font-mono text-[11px] text-ink-muted whitespace-nowrap">
-                      {exp.vehicleNo || '---'}
-                    </td>
+                      <td className="py-3 px-4 text-center font-mono text-[11px] text-ink-muted whitespace-nowrap">
+                        {exp.vehicleNo || '---'}
+                      </td>
 
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      {exp.document ? (
-                        <span
-                          onClick={() => onOpenVoucher(exp.id)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold cursor-pointer hover:bg-blue-100 transition-colors"
-                          title={`Attached: ${exp.document.name}`}
-                        >
-                          <Paperclip className="w-3 h-3" />
-                          <span className="truncate max-w-[90px]">{exp.document.name}</span>
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => onOpenVoucher(exp.id)}
-                          className="text-[11px] text-ink-light hover:text-ink flex items-center justify-center gap-1 mx-auto"
-                        >
-                          <FileText className="w-3 h-3" />
-                          <span>Voucher</span>
-                        </button>
-                      )}
-                    </td>
-
-                    <td className="py-3 px-4 text-right font-bold text-ink tabular-nums text-xs sm:text-sm whitespace-nowrap">
-                      Rs. {fmt(exp.amount)}
-                    </td>
-
-                    <td className="py-3 px-4 text-right font-bold tabular-nums text-xs sm:text-sm whitespace-nowrap">
-                      {exp.rowPaid > 0
-                        ? <span className="text-cleared">Rs. {fmt(exp.rowPaid)}</span>
-                        : <span className="text-ink-muted">---</span>
-                      }
-                    </td>
-
-                    <td className="py-3 px-4 text-right font-bold tabular-nums text-xs sm:text-sm whitespace-nowrap">
-                      {exp.rowStatus === 'paid'
-                        ? <span className="text-ink-muted">---</span>
-                        : <span className="text-baqaya">Rs. {fmt(exp.rowPending)}</span>
-                      }
-                    </td>
-
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex flex-col items-center gap-1">
-                        <StatusBadge status={exp.rowStatus} isOverpaid={exp.isOverpaid} />
-                        {currentUser?.role === 'admin' && (exp.rowStatus === 'unpaid' || exp.rowStatus === 'partial') && (
-                          <button
-                            onClick={() => onOpenPartyKhata(exp.accountId)}
-                            className="text-[10px] text-registry hover:underline font-semibold whitespace-nowrap"
-                            title={`Open ${exp.accountName} Khata to record payment`}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        {exp.document ? (
+                          <span
+                            onClick={() => onOpenVoucher(exp.id)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold cursor-pointer hover:bg-blue-100 transition-colors"
+                            title={`Attached: ${exp.document.name}`}
                           >
-                            Settle in Khata
+                            <Paperclip className="w-3 h-3" />
+                            <span className="truncate max-w-[90px]">{exp.document.name}</span>
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => onOpenVoucher(exp.id)}
+                            className="text-[11px] text-ink-light hover:text-ink flex items-center justify-center gap-1 mx-auto"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>Voucher</span>
                           </button>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+
+                      <td className="py-3 px-4 text-right font-bold text-ink tabular-nums text-xs sm:text-sm whitespace-nowrap">
+                        Rs. {fmt(exp.amount)}
+                      </td>
+
+                      <td className="py-3 px-4 text-right font-bold tabular-nums text-xs sm:text-sm whitespace-nowrap">
+                        {exp.rowPaid > 0
+                          ? <span className="text-cleared">Rs. {fmt(exp.rowPaid)}</span>
+                          : <span className="text-ink-muted">---</span>
+                        }
+                      </td>
+
+                      <td className="py-3 px-4 text-right font-bold tabular-nums text-xs sm:text-sm whitespace-nowrap">
+                        {exp.rowStatus === 'paid'
+                          ? <span className="text-ink-muted">---</span>
+                          : <span className="text-baqaya">Rs. {fmt(exp.rowPending)}</span>
+                        }
+                      </td>
+
+                      <td className="py-3 px-4 text-center">
+                        <div className="flex flex-col items-center gap-1.5">
+                          <StatusBadge status={exp.rowStatus} isOverpaid={exp.isOverpaid} />
+                          {currentUser?.role === 'admin' && exp.rowPending > 0.01 && (
+                            <button
+                              onClick={() => onOpenClearPayment && onOpenClearPayment(exp)}
+                              className="px-2.5 py-1 bg-cleared text-white hover:bg-emerald-700 rounded text-[11px] font-bold shadow-xs transition-colors whitespace-nowrap"
+                            >
+                              Clear Payment
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
 

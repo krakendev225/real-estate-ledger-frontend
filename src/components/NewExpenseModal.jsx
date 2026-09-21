@@ -23,8 +23,11 @@ export default function NewExpenseModal({
 
   const [siteId, setSiteId] = useState(preselectedSiteId || (sites[0] ? sites[0].id : ''));
   const [category, setCategory] = useState(preselectedCategory || 'Cement');
-  const [accountId, setAccountId] = useState(accounts[0] ? accounts[0].id : '');
+  const [party, setParty] = useState('');
   const [amount, setAmount] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [unit, setUnit] = useState('');
+  const [unitRate, setUnitRate] = useState('');
   const [paymentType, setPaymentType] = useState('credit'); // 'cash' | 'credit'
   const [particulars, setParticulars] = useState('');
 
@@ -32,8 +35,6 @@ export default function NewExpenseModal({
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [billNo, setBillNo] = useState('');
   const [vehicleNo, setVehicleNo] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [unit, setUnit] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
   const [attachment, setAttachment] = useState(null); // { name, size, type: 'pdf' | 'image' }
@@ -53,14 +54,15 @@ export default function NewExpenseModal({
       if (preselectedCategory) {
         setCategory(preselectedCategory);
       }
-
-      if (accounts.length > 0 && (!accountId || !accounts.some(a => a.id === accountId))) {
-        setAccountId(accounts[0].id);
-      }
     }
-  }, [isOpen, preselectedSiteId, preselectedCategory, sites, accounts]);
+  }, [isOpen, preselectedSiteId, preselectedCategory, sites]);
 
   if (!isOpen) return null;
+
+  const numQty = Number(quantity);
+  const numRate = Number(unitRate);
+  const isGranular = (quantity.trim() !== '' || unitRate.trim() !== '');
+  const calculatedTotal = (numQty > 0 && numRate > 0) ? (numQty * numRate) : (Number(amount) || 0);
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -80,7 +82,6 @@ export default function NewExpenseModal({
     e.preventDefault();
 
     const targetSiteId = siteId || (sites[0] ? sites[0].id : '');
-    const targetAccountId = accountId || (accounts[0] ? accounts[0].id : '');
 
     if (!targetSiteId) {
       setError(isUrdu ? "سائٹ منتخب کرنا لازمی ہے۔" : "Please select a site.");
@@ -90,13 +91,25 @@ export default function NewExpenseModal({
       setError(isUrdu ? "کیٹیگری منتخب کرنا لازمی ہے۔" : "Please select an expense category.");
       return;
     }
-    if (!targetAccountId) {
-      setError(isUrdu ? "پارٹی منتخب کرنا لازمی ہے۔" : "Please select a party/supplier. Create a party first if none exist.");
-      return;
-    }
-    if (!amount || Number(amount) <= 0) {
-      setError(isUrdu ? "براہ کرم درست رقم درج کریں۔" : "Please enter a valid amount.");
-      return;
+
+    if (isGranular) {
+      if (!quantity.trim() || !unitRate.trim()) {
+        setError(isUrdu ? "گرینولر اینٹری کے لیے تعداد اور فی یونٹ ریٹ دونوں لازمی ہیں۔" : "Both Quantity and Unit Rate are required for granular entry.");
+        return;
+      }
+      if (isNaN(numQty) || numQty <= 0) {
+        setError(isUrdu ? "تعداد 0 سے زیادہ ہونی چاہیے۔" : "Quantity must be greater than zero.");
+        return;
+      }
+      if (isNaN(numRate) || numRate <= 0) {
+        setError(isUrdu ? "یونٹ ریٹ 0 سے زیادہ ہونا چاہیے۔" : "Unit Rate must be greater than zero.");
+        return;
+      }
+    } else {
+      if (!amount || Number(amount) <= 0) {
+        setError(isUrdu ? "براہ کرم درست رقم درج کریں۔" : "Please enter a valid amount.");
+        return;
+      }
     }
 
     const defaultParticulars = particulars.trim() || `${category} supply`;
@@ -105,16 +118,18 @@ export default function NewExpenseModal({
     try {
       const created = await onSubmit({
         siteId: targetSiteId,
-        accountId: targetAccountId,
+        party: party.trim(),
+        partyVendor: party.trim(),
         category,
-        amount: Number(amount),
+        amount: calculatedTotal,
+        quantity: quantity.trim(),
+        unit: unit.trim(),
+        unitRate: isGranular ? numRate : null,
         paymentMode: paymentType,
         paymentType,
         particulars: defaultParticulars,
         billNo: billNo.trim(),
         vehicleNo: vehicleNo.trim(),
-        quantity: quantity.trim(),
-        unit: unit.trim(),
         date,
         document: attachment,
         attachment: attachment,
@@ -133,12 +148,14 @@ export default function NewExpenseModal({
   };
 
   const handleClose = () => {
+    setParty('');
     setAmount('');
+    setQuantity('');
+    setUnit('');
+    setUnitRate('');
     setParticulars('');
     setBillNo('');
     setVehicleNo('');
-    setQuantity('');
-    setUnit('');
     setNotes('');
     setAttachment(null);
     setShowMoreDetails(false);
@@ -160,8 +177,8 @@ export default function NewExpenseModal({
           </h3>
           <p className="text-xs text-ink-muted mb-5">
             {paymentType === 'credit'
-              ? (isUrdu ? "سائٹ لاگت میں اضافہ ہو گیا اور پارٹی کے کھاتے میں بقایا درج ہو گیا۔" : "Added to site category ledger and supplier's pending payment.")
-              : (isUrdu ? "سائٹ لاگت میں اضافہ ہو گیا اور رقم موقع پر نقد ادا ہو گئی۔" : "Added to site category ledger and recorded as paid immediately.")}
+              ? (isUrdu ? "سائٹ لاگت میں اضافہ ہو گیا۔" : "Added to site category ledger as pending payment.")
+              : (isUrdu ? "سائٹ لاگت میں اضافہ ہو گیا اور نقد ادا کر دیا گیا۔" : "Added to site category ledger and recorded as cleared immediately.")}
           </p>
 
           <div className="flex flex-col gap-2">
@@ -195,10 +212,10 @@ export default function NewExpenseModal({
         <div className="px-5 py-3.5 bg-registry text-white flex items-center justify-between">
           <div>
             <h2 className={`text-base font-bold tracking-tight ${isUrdu ? 'urdu-font text-lg' : ''}`}>
-              {isUrdu ? "نیا خرچہ درج کریں" : "New Expense"}
+              {isUrdu ? "نیا خرچہ درج کریں" : "New Site Expense"}
             </h2>
             <p className="text-[11px] text-white/70">
-              {isUrdu ? "سائٹ اور کیٹیگری لیجر میں اندراج" : "Records expense into Site Category Ledger and Party Khata"}
+              {isUrdu ? "سائٹ کے اخراجات میں اندراج (ازخود بغیر کھاتے کے)" : "Records expense directly into Site Category Ledger"}
             </p>
           </div>
           <button onClick={handleClose} className="p-1 rounded text-white/70 hover:text-white">
@@ -252,59 +269,99 @@ export default function NewExpenseModal({
             </select>
           </div>
 
-          {/* STEP 3: SUPPLIER / PARTY (WHO) */}
+          {/* STEP 3: PARTY / VENDOR (FREE TEXT) */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="font-bold text-ink text-xs">
-                3. Supplier / Party (Who did you buy or work from?) *
-              </label>
-              <button
-                type="button"
-                onClick={onOpenNewAccount}
-                className="text-[11px] font-bold text-registry hover:underline flex items-center gap-0.5"
-              >
-                <Plus className="w-3 h-3" />
-                <span>{t.addNewParty}</span>
-              </button>
-            </div>
-            <select
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              required
-              className="w-full px-3 py-2 bg-surface border border-[#CBD0D3] rounded text-ink focus:outline-none focus:border-registry text-xs font-semibold"
-            >
-              {accounts.map(a => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.category})
-                </option>
-              ))}
-            </select>
+            <label className="block font-bold text-ink mb-1 text-xs">
+              3. Party / Vendor Name (Free Text)
+            </label>
+            <input
+              type="text"
+              value={party}
+              onChange={(e) => setParty(e.target.value)}
+              placeholder="e.g. ABC Cement Supplier, Haji Traders (Free Text)"
+              className="w-full px-3 py-2 bg-surface border border-[#CBD0D3] rounded text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+            />
+            <p className="text-[10px] text-ink-muted mt-0.5">
+              Saved with this Site expense only. Does not create or require a Khata account.
+            </p>
           </div>
 
-          {/* STEP 4: AMOUNT */}
-          <div className="bg-[#FAFBF9] p-3 rounded border border-[#E0E2DC]">
-            <div className="flex items-center justify-between mb-1">
-              <label className="font-bold text-ink text-xs">
-                4. {t.howMuch} *
-              </label>
-              {amount && Number(amount) > 0 && (
-                <span className="text-xs font-bold text-registry tabular-nums">
-                  Rs. {Number(amount).toLocaleString('en-PK')}
-                </span>
-              )}
+          {/* STEP 4: GRANULAR CALCULATION (QUANTITY, UNIT, UNIT RATE) */}
+          <div className="bg-[#FAFBF9] p-3 rounded border border-[#E0E2DC] space-y-2">
+            <span className="font-bold text-ink text-xs block">
+              4. Quantity & Unit Rate (Granular or Lump-Sum)
+            </span>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block text-[10px] font-semibold text-ink-muted mb-0.5">Quantity</label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="e.g. 100"
+                  className="w-full px-2 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs font-semibold text-ink"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold text-ink-muted mb-0.5">Unit (Bags, Tons)</label>
+                <input
+                  type="text"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  placeholder="e.g. Bags"
+                  className="w-full px-2 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs text-ink"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold text-ink-muted mb-0.5">Unit Rate (Rs.)</label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={unitRate}
+                  onChange={(e) => setUnitRate(e.target.value)}
+                  placeholder="e.g. 500"
+                  className="w-full px-2 py-1.5 bg-surface border border-[#CBD0D3] rounded text-xs font-semibold text-ink"
+                />
+              </div>
             </div>
-            <div className="relative">
-              <span className="absolute left-3 top-2 font-bold text-ink-light text-sm">Rs.</span>
-              <input
-                type="number"
-                min="1"
-                step="any"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="e.g. 500000"
-                required
-                className="w-full pl-10 pr-3 py-2 bg-surface border border-[#CBD0D3] rounded text-base font-bold text-ink tabular-nums focus:outline-none focus:border-registry"
-              />
+
+            {/* TOTAL COST DISPLAY */}
+            <div className="pt-2 border-t border-[#E0E2DC] flex items-center justify-between">
+              <div>
+                <label className="font-bold text-ink text-xs block">
+                  Total Cost *
+                </label>
+                <span className="text-[10px] text-ink-muted">
+                  {isGranular
+                    ? "Calculated strictly as Quantity × Unit Rate (read-only)."
+                    : "Lump-sum total cost."}
+                </span>
+              </div>
+
+              <div className="relative w-44">
+                <span className="absolute left-2.5 top-1.5 font-bold text-ink-light text-xs">Rs.</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={isGranular ? (calculatedTotal || '') : amount}
+                  readOnly={isGranular}
+                  onChange={(e) => {
+                    if (!isGranular) setAmount(e.target.value);
+                  }}
+                  placeholder="e.g. 50000"
+                  required
+                  className={`w-full pl-8 pr-2.5 py-1.5 rounded text-sm font-black text-ink tabular-nums border ${
+                    isGranular
+                      ? 'bg-concrete/60 border-registry/50 cursor-not-allowed text-registry'
+                      : 'bg-surface border-[#CBD0D3] focus:border-registry'
+                  }`}
+                />
+              </div>
             </div>
           </div>
 
