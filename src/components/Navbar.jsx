@@ -21,6 +21,7 @@ export default function Navbar({
 
   // Format active tab header title
   const getTabTitle = () => {
+    if (currentTab === 'dashboard') return isUrdu ? "مرکزی ڈیش بورڈ" : "Executive Business Overview";
     if (currentTab === 'sites') return isUrdu ? "تعمیراتی سائٹس رجسٹر" : "Construction Sites Register";
     if (currentTab === 'khatas') return isUrdu ? "سپلاءئرز و پارٹی کھاتے" : "Supplier & Party Khatas";
     if (currentTab === 'payments') return isUrdu ? "مرکزی ادائیگی رجسٹر" : "Central Payments Register";

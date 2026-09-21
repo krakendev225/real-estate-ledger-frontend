@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  LayoutDashboard,
   Building2,
   BookOpen,
   CreditCard,
@@ -29,8 +30,9 @@ export default function Sidebar({
   const isUrdu = lang === 'ur';
   const isAdmin = currentUser?.role === 'admin';
 
-  // Navigation Items matching existing tabs
+  // Navigation Items with Dashboard as 1st item
   const navItems = [
+    { id: 'dashboard', label: t.navDashboard || "Dashboard", icon: LayoutDashboard },
     { id: 'sites', label: t.navSites || "Construction Sites", icon: Building2 },
     { id: 'khatas', label: t.navKhatas || "Party Khatas", icon: BookOpen },
     { id: 'payments', label: t.navPayments || "Payments Register", icon: CreditCard },
@@ -62,7 +64,7 @@ export default function Sidebar({
           /* Expanded Brand Header */
           <>
             <div
-              onClick={() => setCurrentTab('sites')}
+              onClick={() => setCurrentTab('dashboard')}
               className="flex items-center gap-3 cursor-pointer overflow-hidden py-1 min-w-0"
               title="Real Estate Site Ledger"
             >
@@ -96,14 +98,14 @@ export default function Sidebar({
           isCollapsed ? 'px-0' : 'px-2'
         }`}
       >
-        {/* Nav Group 1: OVERVIEW */}
+        {/* Nav Group 1: OVERVIEW & CORE LEDGERS */}
         <div className="space-y-1.5">
           {!isCollapsed && (
             <div className="px-2.5 mb-1 text-[10px] font-bold tracking-widest text-gray-400 uppercase">
               {isUrdu ? "بنیادی کھاتے" : "OVERVIEW"}
             </div>
           )}
-          {navItems.slice(0, 2).map((item) => {
+          {navItems.slice(0, 3).map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
             return (
@@ -146,7 +148,7 @@ export default function Sidebar({
               {isUrdu ? "لین دین و رپورٹس" : "TRANSACTIONS"}
             </div>
           )}
-          {navItems.slice(2, 4).map((item) => {
+          {navItems.slice(3, 5).map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
             return (
@@ -230,7 +232,6 @@ export default function Sidebar({
         {/* User Card & Logout */}
         {currentUser &&
           (isCollapsed ? (
-            /* Collapsed User & Logout Controls */
             <div className="space-y-1.5 pt-1.5 border-t border-sidebar-border">
               <div
                 title={`${currentUser.name || currentUser.username} (${currentUser.role})`}
@@ -247,7 +248,6 @@ export default function Sidebar({
               </button>
             </div>
           ) : (
-            /* Expanded User Card */
             <div className="pt-2 mt-1 border-t border-sidebar-border flex items-center justify-between gap-2 px-2.5 py-1.5">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-7 h-7 rounded-full bg-sidebar-hover flex items-center justify-center text-white border border-sidebar-border shrink-0">

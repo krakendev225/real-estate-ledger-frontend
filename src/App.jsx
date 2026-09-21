@@ -11,6 +11,7 @@ import KhatasList from './screens/KhatasList';
 import KhataDetail from './screens/KhataDetail';
 import PaymentsScreen from './screens/PaymentsScreen';
 import ReportsView from './screens/ReportsView';
+import DashboardView from './screens/DashboardView';
 
 import NewExpenseModal from './components/NewExpenseModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
@@ -32,6 +33,7 @@ import {
   getExpenseById,
   listPayments,
   createPayment,
+  getSummaryMetrics,
   resetDemoData,
   getCurrentUser,
   logoutUser
@@ -42,8 +44,8 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Primary Navigation Tab: 'sites' | 'khatas' | 'payments' | 'reports'
-  const [currentTab, setCurrentTab] = useState('sites');
+  // Primary Navigation Tab: 'dashboard' | 'sites' | 'khatas' | 'payments' | 'reports'
+  const [currentTab, setCurrentTab] = useState('dashboard');
 
   // Sidebar Layout State
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -60,6 +62,8 @@ export default function App() {
   const [sites, setSites] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [summaryMetrics, setSummaryMetrics] = useState(null);
 
   // Drilldown data caches
   const [activeSiteCategories, setActiveSiteCategories] = useState(null);
@@ -111,15 +115,19 @@ export default function App() {
   const refreshData = useCallback(async () => {
     if (!currentUser) return;
     try {
-      const [sitesData, accountsData, paymentsData] = await Promise.all([
+      const [sitesData, accountsData, paymentsData, expensesData, summaryData] = await Promise.all([
         listSites(),
         listAccounts(),
-        listPayments()
+        listPayments(),
+        listExpenses(),
+        getSummaryMetrics()
       ]);
 
       setSites(sitesData);
       setAccounts(accountsData);
       setPayments(paymentsData);
+      setExpenses(expensesData);
+      setSummaryMetrics(summaryData);
 
       // Refresh drilldowns if active
       if (selectedSiteId) {
@@ -282,7 +290,9 @@ export default function App() {
   const getBreadcrumbs = () => {
     const crumbs = [];
 
-    if (currentTab === 'sites') {
+    if (currentTab === 'dashboard') {
+      crumbs.push({ label: 'Executive Business Overview', id: 'dashboard-root' });
+    } else if (currentTab === 'sites') {
       crumbs.push({ label: 'Sites Overview', id: 'sites-root' });
       if (selectedSiteId && activeSiteCategories) {
         crumbs.push({
@@ -317,7 +327,11 @@ export default function App() {
   };
 
   const handleNavigateBreadcrumb = (crumb) => {
-    if (crumb.id === 'sites-root') {
+    if (crumb.id === 'dashboard-root') {
+      setSelectedSiteId(null);
+      setSelectedCategory(null);
+      setSelectedAccountId(null);
+    } else if (crumb.id === 'sites-root') {
       setSelectedSiteId(null);
       setSelectedCategory(null);
     } else if (crumb.id === 'site-detail') {
@@ -432,6 +446,33 @@ export default function App() {
         {/* Scrollable Main Workspace Container */}
         <div className="flex-1 overflow-y-auto min-h-0 flex flex-col">
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            {/* TAB 0: DASHBOARD */}
+            {currentTab === 'dashboard' && (
+              <DashboardView
+                sites={sites}
+                accounts={accounts}
+                payments={payments}
+                expenses={expenses}
+                summaryMetrics={summaryMetrics}
+                onSelectSite={handleSelectSite}
+                onSelectAccount={handleSelectAccount}
+                onNavigateTab={(tab) => {
+                  setSelectedSiteId(null);
+                  setSelectedCategory(null);
+                  setSelectedAccountId(null);
+                  setCurrentTab(tab);
+                }}
+                onOpenNewExpense={() => handleOpenNewExpense()}
+                onOpenPayment={() => handleOpenPayment()}
+                onOpenNewSite={() => {
+                  if (currentUser?.role === 'manager') return showToast('Manager role is read-only.');
+                  setIsNewSiteModalOpen(true);
+                }}
+                lang={lang}
+                currentUser={currentUser}
+              />
+            )}
+
             {/* TAB 1: SITES */}
             {currentTab === 'sites' && (
               !selectedSiteId ? (
