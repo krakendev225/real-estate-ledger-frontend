@@ -113,11 +113,13 @@ export default function NewExpenseModal({
     }
 
     const defaultParticulars = particulars.trim() || `${category} supply`;
+    const matchedSupplier = accounts.find(a => (a.name || '').trim().toLowerCase() === party.trim().toLowerCase());
 
     setError('');
     try {
       const created = await onSubmit({
         siteId: targetSiteId,
+        supplierId: matchedSupplier ? matchedSupplier.id : null,
         party: party.trim(),
         partyVendor: party.trim(),
         category,
@@ -269,20 +271,28 @@ export default function NewExpenseModal({
             </select>
           </div>
 
-          {/* STEP 3: PARTY / VENDOR (FREE TEXT) */}
+          {/* STEP 3: PARTY / VENDOR (SELECT SUPPLIER OR FREE TEXT) */}
           <div>
             <label className="block font-bold text-ink mb-1 text-xs">
-              3. Party / Vendor Name (Free Text)
+              3. Party / Vendor / Supplier Name *
             </label>
             <input
               type="text"
+              list="supplier-options"
               value={party}
               onChange={(e) => setParty(e.target.value)}
-              placeholder="e.g. ABC Cement Supplier, Haji Traders (Free Text)"
+              placeholder="e.g. Qasim Khan, ABC Cement (Select or type name)"
               className="w-full px-3 py-2 bg-surface border border-[#CBD0D3] rounded text-xs font-semibold text-ink focus:outline-none focus:border-registry"
             />
+            <datalist id="supplier-options">
+              {accounts.map(acc => (
+                <option key={acc.id} value={acc.name}>
+                  {acc.category ? `${acc.name} (${acc.category})` : acc.name}
+                </option>
+              ))}
+            </datalist>
             <p className="text-[10px] text-ink-muted mt-0.5">
-              Saved with this Site expense only. Does not create or require a Khata account.
+              Select an existing supplier to link to Khata, or type a new vendor name.
             </p>
           </div>
 
