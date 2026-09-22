@@ -275,6 +275,7 @@ export default function App() {
     let accId = null;
     let sId = null;
     let empId = null;
+    let expId = null;
     let ctx = null;
     let amt = null;
 
@@ -284,6 +285,7 @@ export default function App() {
       accId = opts.accountId || opts.supplierId || null;
       sId = opts.siteId || null;
       empId = opts.employeeId || null;
+      expId = opts.expenseId || null;
       ctx = opts.paymentContext || null;
       amt = opts.amount || null;
     }
@@ -292,6 +294,7 @@ export default function App() {
       supplierId: accId || selectedAccountId || null,
       siteId: sId || selectedSiteId || null,
       employeeId: empId,
+      expenseId: expId,
       paymentContext: ctx,
       amount: amt
     });
@@ -508,6 +511,7 @@ export default function App() {
                 initialSupplierId={paymentPagePrefills.supplierId}
                 initialSiteId={paymentPagePrefills.siteId}
                 initialEmployeeId={paymentPagePrefills.employeeId}
+                initialExpenseId={paymentPagePrefills.expenseId}
                 initialPaymentContext={paymentPagePrefills.paymentContext}
                 initialAmount={paymentPagePrefills.amount}
                 onBack={() => setIsPaymentPageActive(false)}
