@@ -66,6 +66,7 @@ export default function PropertyFormPage({
       const val = formData.totalValue ? parseFloat(formData.totalValue) : 0;
       if (isEdit) {
         await updateProperty(property.id, {
+          name: formData.title,
           title: formData.title,
           code: formData.code,
           propertyType: formData.propertyType,
@@ -77,6 +78,7 @@ export default function PropertyFormPage({
         });
       } else {
         await createProperty({
+          name: formData.title,
           title: formData.title,
           code: formData.code,
           propertyType: formData.propertyType,
