@@ -16,6 +16,10 @@ dist/
 *.log
 npm-debug.log*
 
+# Uploads directory
+uploads/
+
 # OS Files
 .DS_Store
 Thumbs.db
+

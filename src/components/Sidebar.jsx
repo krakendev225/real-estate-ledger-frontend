@@ -2,9 +2,13 @@ import React from 'react';
 import {
   LayoutDashboard,
   Building2,
-  BookOpen,
+  Building,
+  Users,
+  UserCheck,
   CreditCard,
-  FileText,
+  Folder,
+  Landmark,
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   Shield,
@@ -30,13 +34,17 @@ export default function Sidebar({
   const isUrdu = lang === 'ur';
   const isAdmin = currentUser?.role === 'admin';
 
-  // Navigation Items with Dashboard as 1st item
+  // Navigation Items (9 Core Business Domains)
   const navItems = [
     { id: 'dashboard', label: t.navDashboard || "Dashboard", icon: LayoutDashboard },
-    { id: 'sites', label: t.navSites || "Construction Sites", icon: Building2 },
-    { id: 'khatas', label: t.navKhatas || "Party Khatas", icon: BookOpen },
-    { id: 'payments', label: t.navPayments || "Payments Register", icon: CreditCard },
-    { id: 'reports', label: t.navReports || "Reports & Rokar", icon: FileText },
+    { id: 'sites', label: t.navSites || "Sites", icon: Building2 },
+    { id: 'properties', label: t.navProperties || "Properties", icon: Building },
+    { id: 'suppliers', label: t.navSuppliers || "Suppliers", icon: Users },
+    { id: 'employees', label: t.navEmployees || "Employees", icon: UserCheck },
+    { id: 'payments', label: t.navPayments || "Payments", icon: CreditCard },
+    { id: 'documents', label: t.navDocuments || "Documents", icon: Folder },
+    { id: 'banks', label: t.navBanks || "Bank Accounts", icon: Landmark },
+    { id: 'reports', label: t.navReports || "Reports", icon: BarChart3 },
   ];
 
   return (
@@ -66,17 +74,17 @@ export default function Sidebar({
             <div
               onClick={() => setCurrentTab('dashboard')}
               className="flex items-center gap-3 cursor-pointer overflow-hidden py-1 min-w-0"
-              title="Real Estate Site Ledger"
+              title="Real Estate Business ERP"
             >
               <div className="w-9 h-9 rounded-md bg-registry flex items-center justify-center text-white shrink-0 shadow-sm border border-registry-border">
                 <Building2 className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className={`text-xs font-black tracking-wider text-white uppercase truncate ${isUrdu ? 'urdu-font text-sm font-bold' : ''}`}>
-                  {isUrdu ? "سائٹ کھاتہ" : "REAL ESTATE LEDGER"}
+                  {isUrdu ? "رئیل اسٹیٹ ای آر پی" : "REAL ESTATE ERP"}
                 </h1>
                 <p className="text-[10px] text-sidebar-text truncate">
-                  {isUrdu ? "تعمیراتی سسٽم" : "Commercial ERP v1.2"}
+                  {isUrdu ? "کاروباری ماڈیول v2.0" : "Business System v2.0"}
                 </p>
               </div>
             </div>
@@ -94,20 +102,20 @@ export default function Sidebar({
 
       {/* Main Navigation */}
       <div
-        className={`flex-1 py-4 space-y-6 overflow-y-auto sidebar-scrollbar ${
+        className={`flex-1 py-4 space-y-4 overflow-y-auto sidebar-scrollbar ${
           isCollapsed ? 'px-0' : 'px-2'
         }`}
       >
-        {/* Nav Group 1: OVERVIEW & CORE LEDGERS */}
-        <div className="space-y-1.5">
+        {/* Nav Group 1: CORE BUSINESS DOMAINS */}
+        <div className="space-y-1">
           {!isCollapsed && (
             <div className="px-2.5 mb-1 text-[10px] font-bold tracking-widest text-gray-400 uppercase">
-              {isUrdu ? "بنیادی کھاتے" : "OVERVIEW"}
+              {isUrdu ? "کاروباری ماڈیولز" : "BUSINESS MODULES"}
             </div>
           )}
-          {navItems.slice(0, 3).map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = currentTab === item.id;
+            const isActive = currentTab === item.id || (item.id === 'suppliers' && currentTab === 'khatas');
             return (
               <button
                 key={item.id}
@@ -115,51 +123,8 @@ export default function Sidebar({
                 title={isCollapsed ? item.label : undefined}
                 className={`transition-all group relative border ${
                   isCollapsed
-                    ? 'w-10 h-10 mx-auto flex items-center justify-center rounded-md'
-                    : 'w-full flex items-center gap-3 px-2.5 py-2.5 rounded-md text-xs font-semibold'
-                } ${
-                  isActive
-                    ? 'bg-registry text-white font-bold shadow-xs border-registry-border'
-                    : 'text-sidebar-text hover:text-white hover:bg-sidebar-hover border-transparent'
-                }`}
-              >
-                <Icon
-                  className={`shrink-0 ${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${
-                    isActive ? 'text-white' : 'text-gray-400 group-hover:text-white'
-                  }`}
-                />
-                {!isCollapsed && (
-                  <span className={`truncate ${isUrdu ? 'urdu-font text-sm' : ''}`}>
-                    {item.label}
-                  </span>
-                )}
-                {isActive && !isCollapsed && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Nav Group 2: TRANSACTIONS & REPORTS */}
-        <div className="space-y-1.5">
-          {!isCollapsed && (
-            <div className="px-2.5 mb-1 text-[10px] font-bold tracking-widest text-gray-400 uppercase">
-              {isUrdu ? "لین دین و رپورٹس" : "TRANSACTIONS"}
-            </div>
-          )}
-          {navItems.slice(3, 5).map((item) => {
-            const Icon = item.icon;
-            const isActive = currentTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setCurrentTab(item.id)}
-                title={isCollapsed ? item.label : undefined}
-                className={`transition-all group relative border ${
-                  isCollapsed
-                    ? 'w-10 h-10 mx-auto flex items-center justify-center rounded-md'
-                    : 'w-full flex items-center gap-3 px-2.5 py-2.5 rounded-md text-xs font-semibold'
+                    ? 'w-10 h-10 mx-auto flex items-center justify-center rounded-md my-1'
+                    : 'w-full flex items-center gap-3 px-2.5 py-2 rounded-md text-xs font-semibold my-0.5'
                 } ${
                   isActive
                     ? 'bg-registry text-white font-bold shadow-xs border-registry-border'
@@ -184,6 +149,7 @@ export default function Sidebar({
           })}
         </div>
       </div>
+
 
       {/* Footer Section: Language Switcher, User & Status */}
       <div

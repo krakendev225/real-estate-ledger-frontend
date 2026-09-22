@@ -1,13 +1,18 @@
-// Clean bilingual dictionary: English & Authentic Pakistani Khata Terminology
+// Clean bilingual dictionary: English & Standardized Business Management Terminology
 
 export const translations = {
   en: {
     // Navigation
-    appTitle: "Site Ledger",
-    appSubtitle: "Digital Register & Khata",
+    appTitle: "Real Estate ERP",
+    appSubtitle: "Business Management System",
+    navDashboard: "Dashboard",
     navSites: "Sites",
-    navKhatas: "Khatas",
+    navProperties: "Properties",
+    navSuppliers: "Suppliers",
+    navEmployees: "Employees",
     navPayments: "Payments",
+    navDocuments: "Documents",
+    navBanks: "Banks",
     navReports: "Reports",
     resetDemo: "Reset Demo",
 
@@ -28,18 +33,18 @@ export const translations = {
 
     // Expense Form
     whichSite: "Which site?",
-    whoParty: "Who did you buy or work from?",
-    selectParty: "Select Party / Khata",
-    addNewParty: "+ Add New Party",
+    whoParty: "Supplier / Party",
+    selectParty: "Select Supplier",
+    addNewParty: "+ Add New Supplier",
     whatExpense: "What was the expense?",
     howMuch: "How much?",
-    howPaid: "How was it paid?",
-    cashPaid: "Cash Paid (Rokar)",
-    cashPaidSub: "Paid immediately from site cash",
+    howPaid: "Payment Mode",
+    cashPaid: "Cash (Paid Immediately)",
+    cashPaidSub: "Paid immediately from company cash",
     creditUdhaar: "Credit / Udhaar",
-    creditUdhaarSub: "Expense added to site; appears as Baqaya for this party",
+    creditUdhaarSub: "Expense billed to supplier ledger outstanding balance",
     addMoreDetails: "+ Add more details (optional)",
-    billNo: "Bill / Bilty #",
+    billNo: "Bill / Invoice #",
     vehicleNo: "Vehicle #",
     quantity: "Quantity",
     unit: "Unit",
@@ -47,39 +52,38 @@ export const translations = {
     remarks: "Remarks",
     saveExpense: "Save Expense",
 
-    // Khatas
-    khatasTitle: "Khatas",
-    khatasSubtitle: "Suppliers, contractors and other parties",
-    totalBilled: "Billed",
-    totalPaid: "Paid",
+    // Suppliers
+    khatasTitle: "Suppliers",
+    khatasSubtitle: "Suppliers, contractors and material vendors",
+    totalBilled: "Total Billed",
     recordPayment: "+ Record Payment",
-    openKhata: "Open Khata",
+    openKhata: "Open Ledger",
 
-    // Khata Detail
-    tafseelat: "Tafseelat",
-    jama: "Jama (Bill)",
-    adaigi: "Adaigi (Payment)",
-    printKhata: "Print Khata",
+    // Supplier Detail
+    tafseelat: "Details",
+    jama: "Bill (Debit)",
+    adaigi: "Payment (Credit)",
+    printKhata: "Print Ledger",
     exportExcel: "Export Excel",
 
     // Payments
     paymentsTitle: "Payments",
-    paymentsSubtitle: "Who did we pay, and how much?",
+    paymentsSubtitle: "Payment records for clearance, cash settlements, and salaries",
     savePayment: "Save Payment",
     paymentAmount: "Payment Amount",
     paymentMethod: "Payment Method",
     cash: "Cash",
-    bank: "Bank",
+    bank: "Bank Transfer",
     cheque: "Cheque",
 
     // Reports
     reportsTitle: "Reports",
-    reportsSubtitle: "Print or export summaries for the owner or office records",
+    reportsSubtitle: "Financial statements, cash ledger, site ledgers, and bank outflow summaries",
     siteReport: "Site Expense Report",
     siteReportSub: "Complete expense register for a development site",
-    partyReport: "Party Khata Statement",
-    partyReportSub: "Full transaction statement with running Baqaya for any vendor",
-    companySummary: "All Sites Summary",
+    partyReport: "Supplier Ledger Statement",
+    partyReportSub: "Full transaction statement with running outstanding balance for any vendor",
+    companySummary: "All Sites & Business Summary",
     companySummarySub: "Overall expenditure and total outstanding liabilities",
     generate: "Generate",
     printReport: "Print",
@@ -87,11 +91,16 @@ export const translations = {
   },
   ur: {
     // Navigation
-    appTitle: "سائٹ کھاتہ",
-    appSubtitle: "ڈیجیٹل رجسٹر و بہی کھاتہ",
+    appTitle: "رئیل اسٹیٹ ای آر پی",
+    appSubtitle: "بزنس مینجمنٹ سسٹم",
+    navDashboard: "ڈیش بورڈ",
     navSites: "سائٹس",
-    navKhatas: "کھاتے",
+    navProperties: "پراپرٹیز",
+    navSuppliers: "سپلائرز",
+    navEmployees: "ملازمین",
     navPayments: "ادائیگیاں",
+    navDocuments: "دستاویزات",
+    navBanks: "بینک اکاؤنٹس",
     navReports: "رپورٹس",
     resetDemo: "ڈیمو ری سیٹ",
 
@@ -104,7 +113,7 @@ export const translations = {
     payableBaqaya: "واجب الادا رقم",
     baqaya: "واجب الادا رقم",
     siteDocuments: "سائٹ دستاویزات",
-    siteDocumentsSubtitle: "ملکیتی کاغذات، بجلی، این او سی اور معاہدات کا ریکارڈ",
+    siteDocumentsSubtitle: "ملکیتی کاغذات، این او سی اور معاہدات کا ریکارڈ",
     expensesCount: "اخراجات",
     newExpense: "+ نیا خرچہ",
     addSite: "+ نئی سائٹ",
@@ -112,18 +121,18 @@ export const translations = {
 
     // Expense Form
     whichSite: "کس سائٹ کا خرچہ ہے؟",
-    whoParty: "کس سے مال لیا یا کام کروایا؟",
-    selectParty: "پارٹی / کھاتہ منتخب کریں",
-    addNewParty: "+ نئی پارٹی شامل کریں",
-    whatExpense: "خرچے کی مد / تفصیل کیا ہے؟",
+    whoParty: "سپلائر / پارٹی",
+    selectParty: "سپلائر منتخب کریں",
+    addNewParty: "+ نیا سپلائر شامل کریں",
+    whatExpense: "خرچے کی تفصیل کیا ہے؟",
     howMuch: "رقم کتنی ہے؟",
-    howPaid: "ادائیگی کیسے ہوئی؟",
-    cashPaid: "نقد ادا شدہ (روکڑ)",
-    cashPaidSub: "سائٹ کیش سے موقع پر ادا ہوا",
+    howPaid: "ادائیگی کا طریقہ",
+    cashPaid: "نقد ادا شدہ",
+    cashPaidSub: "کمپنی کیش سے موقع پر ادا ہوا",
     creditUdhaar: "ادھار (کریڈٹ)",
-    creditUdhaarSub: "سائٹ لاگت بڑھے گی اور پارٹی کا بقایا درج ہوگا",
+    creditUdhaarSub: "سپلائر کے کھاتے میں باقی رہے گا",
     addMoreDetails: "+ مزید معلومات (اختیاری)",
-    billNo: "بل / بلٹی نمبر",
+    billNo: "بل نمبر",
     vehicleNo: "گاڑی نمبر",
     quantity: "تعداد",
     unit: "یونٹ",
@@ -131,42 +140,42 @@ export const translations = {
     remarks: "کیفیات",
     saveExpense: "خرچہ محفوظ کریں",
 
-    // Khatas
-    khatasTitle: "کھاتے",
-    khatasSubtitle: "سپلائرز، ٹھیکیدار اور دیگر پارٹیاں",
+    // Suppliers
+    khatasTitle: "سپلائرز",
+    khatasSubtitle: "سپلائرز، ٹھیکیدار اور متفرق وینڈرز",
     totalBilled: "کل بل",
-    totalPaid: "ادا شدہ",
     recordPayment: "+ ادائیگی درج کریں",
     openKhata: "کھاتہ دیکھیں",
 
-    // Khata Detail
+    // Supplier Detail
     tafseelat: "تفصیلات",
     jama: "جمع (بل)",
     adaigi: "ادائیگی (ادا)",
     printKhata: "کھاتہ پرنٹ کریں",
-    exportExcel: "ایکسل فائل ڈاؤن لوڈ",
+    exportExcel: "ایکسل ڈاؤن لوڈ",
 
     // Payments
     paymentsTitle: "ادائیگیاں",
-    paymentsSubtitle: "کس کو کتنی رقم ادا کی؟",
+    paymentsSubtitle: "تمام ادائیگیاں، کیش سیٹلمنٹ اور تنخواہیں",
     savePayment: "ادائیگی محفوظ کریں",
     paymentAmount: "ادائیگی کی رقم",
     paymentMethod: "ادائیگی کا ذریعہ",
-    cash: "نقد (روکڑ)",
+    cash: "نقد",
     bank: "بینک ٹرانسفر",
     cheque: "چیک",
 
     // Reports
     reportsTitle: "رپورٹس",
-    reportsSubtitle: "مالک یا دفتر کے لیے پرنٹ اور ایکسل فائلیں",
+    reportsSubtitle: "مالیاتی تفاصیل، کیش لیجر اور بینک خلاصہ",
     siteReport: "سائٹ خرچہ رپورٹ",
     siteReportSub: "کسی بھی سائٹ کا مکمل روزنامچہ",
-    partyReport: "پارٹی کھاتہ نقل",
-    partyReportSub: "پارٹی کی بلوں اور ادائیگیوں کی تفصیلی سٹیٹمنٹ",
-    companySummary: "تمام سائٹس کا مجموعی خلاصہ",
-    companySummarySub: "کل خرچ اور پارٹیوں کا کل واجب الادا بقایا",
+    partyReport: "سپلائر کھاتہ نقل",
+    partyReportSub: "سپلائر کی بلوں اور ادائیگیوں کی سٹیٹمنٹ",
+    companySummary: "مجموعی خلاصہ",
+    companySummarySub: "کل خرچ اور واجب الادا بقایا جات",
     generate: "جاری کریں",
     printReport: "پرنٹ کریں",
     cancel: "منسوخ"
   }
 };
+

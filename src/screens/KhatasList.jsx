@@ -39,12 +39,21 @@ export default function KhatasList({
 
         <div className="flex items-center gap-2.5">
           {currentUser?.role === 'admin' && (
-            <button
-              onClick={onOpenNewAccount}
-              className="px-3.5 py-1.5 bg-surface text-ink border border-erp-border rounded-md font-semibold text-xs hover:bg-concrete transition-colors shadow-xs"
-            >
-              {t.addNewParty}
-            </button>
+            <>
+              <button
+                onClick={onOpenNewAccount}
+                className="px-3.5 py-1.5 bg-surface text-ink border border-erp-border rounded-md font-semibold text-xs hover:bg-concrete transition-colors shadow-xs"
+              >
+                {t.addNewParty || "+ Add Supplier"}
+              </button>
+              <button
+                onClick={() => onOpenSupplierExpense && onOpenSupplierExpense(null)}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-registry text-white rounded-md font-bold text-xs hover:bg-registry-hover transition-colors shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Record Supplier Expense</span>
+              </button>
+            </>
           )}
           <button
             onClick={() => onOpenPayment && onOpenPayment(null)}

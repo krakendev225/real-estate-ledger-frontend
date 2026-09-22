@@ -165,7 +165,7 @@ export async function updateSite(siteId, updates) {
 export async function listExpenses(filters = {}) {
   const query = new URLSearchParams();
   if (filters.siteId) query.set('siteId', filters.siteId);
-  if (filters.accountId) query.set('accountId', filters.accountId);
+  if (filters.accountId || filters.supplierId) query.set('accountId', filters.accountId || filters.supplierId);
   if (filters.category) query.set('category', filters.category);
   if (filters.paymentMode) query.set('paymentMode', filters.paymentMode);
   if (filters.from) query.set('from', filters.from);
@@ -187,25 +187,208 @@ export async function createExpense(expenseData) {
 }
 
 /**
- * SUPPLIERS / KHATAS
+ * SUPPLIERS
  */
-export async function listAccounts() {
+export async function listSuppliers() {
   return fetchJson(`${API_BASE}/suppliers`);
 }
+export const listAccounts = listSuppliers;
 
-export async function getAccountLedger(id) {
-  return fetchJson(`${API_BASE}/suppliers/${id}/ledger`);
+export async function getSupplier(id) {
+  return fetchJson(`${API_BASE}/suppliers/${id}`);
 }
 
-export async function createAccount(accountData) {
+export async function getSupplierLedger(id) {
+  return fetchJson(`${API_BASE}/suppliers/${id}/ledger`);
+}
+export const getAccountLedger = getSupplierLedger;
+
+export async function createSupplier(supplierData) {
   return fetchJson(`${API_BASE}/suppliers`, {
     method: 'POST',
-    body: JSON.stringify(accountData)
+    body: JSON.stringify(supplierData)
+  });
+}
+export const createAccount = createSupplier;
+
+export async function updateSupplier(id, updates) {
+  return fetchJson(`${API_BASE}/suppliers/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
+export async function deactivateSupplier(id) {
+  return fetchJson(`${API_BASE}/suppliers/${id}`, {
+    method: 'DELETE'
   });
 }
 
 export async function getSupplierOutstandingBills(supplierId) {
   return fetchJson(`${API_BASE}/suppliers/${supplierId}/outstanding-bills`);
+}
+
+/**
+ * EMPLOYEES
+ */
+export async function listEmployees() {
+  return fetchJson(`${API_BASE}/employees`);
+}
+
+export async function getEmployee(id) {
+  return fetchJson(`${API_BASE}/employees/${id}`);
+}
+
+export async function createEmployee(employeeData) {
+  return fetchJson(`${API_BASE}/employees`, {
+    method: 'POST',
+    body: JSON.stringify(employeeData)
+  });
+}
+
+export async function updateEmployee(id, updates) {
+  return fetchJson(`${API_BASE}/employees/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
+export async function deactivateEmployee(id) {
+  return fetchJson(`${API_BASE}/employees/${id}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function getEmployeeSalaryPeriods(id, year) {
+  const query = year ? `?year=${year}` : '';
+  return fetchJson(`${API_BASE}/employees/${id}/salary-periods${query}`);
+}
+
+export async function generateEmployeeSalaryPeriods(id, year) {
+  return fetchJson(`${API_BASE}/employees/${id}/salary-periods/generate`, {
+    method: 'POST',
+    body: JSON.stringify({ year })
+  });
+}
+
+/**
+ * PROPERTIES
+ */
+export async function listProperties() {
+  return fetchJson(`${API_BASE}/properties`);
+}
+
+export async function getProperty(id) {
+  return fetchJson(`${API_BASE}/properties/${id}`);
+}
+
+export async function createProperty(propertyData) {
+  return fetchJson(`${API_BASE}/properties`, {
+    method: 'POST',
+    body: JSON.stringify(propertyData)
+  });
+}
+
+export async function updateProperty(id, updates) {
+  return fetchJson(`${API_BASE}/properties/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
+export async function deactivateProperty(id) {
+  return fetchJson(`${API_BASE}/properties/${id}`, {
+    method: 'DELETE'
+  });
+}
+
+/**
+ * BANKS
+ */
+export async function listBanks() {
+  return fetchJson(`${API_BASE}/banks`);
+}
+
+export async function getBank(id) {
+  return fetchJson(`${API_BASE}/banks/${id}`);
+}
+
+export async function createBank(bankData) {
+  return fetchJson(`${API_BASE}/banks`, {
+    method: 'POST',
+    body: JSON.stringify(bankData)
+  });
+}
+
+export async function updateBank(id, updates) {
+  return fetchJson(`${API_BASE}/banks/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
+export async function deactivateBank(id) {
+  return fetchJson(`${API_BASE}/banks/${id}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function getBankOutflowSummary() {
+  return fetchJson(`${API_BASE}/banks/outflow-summary`);
+}
+
+/**
+ * DOCUMENTS
+ */
+export async function listDocuments(filters = {}) {
+  const query = new URLSearchParams();
+  if (filters.siteId) query.set('siteId', filters.siteId);
+  if (filters.propertyId) query.set('propertyId', filters.propertyId);
+  if (filters.supplierId) query.set('supplierId', filters.supplierId);
+  if (filters.employeeId) query.set('employeeId', filters.employeeId);
+  if (filters.docType) query.set('docType', filters.docType);
+
+  const qs = query.toString();
+  return fetchJson(`${API_BASE}/documents${qs ? `?${qs}` : ''}`);
+}
+
+export async function uploadDocument(formData) {
+  const headers = {};
+  const token = getAuthToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  const res = await fetch(`${API_BASE}/documents`, {
+    method: 'POST',
+    headers,
+    body: formData
+  });
+  if (!res.ok) {
+    const rawText = await res.text();
+    let errText;
+    try {
+      const errJson = JSON.parse(rawText);
+      errText = errJson.error || errJson.message || JSON.stringify(errJson);
+    } catch (e) {
+      errText = rawText;
+    }
+    throw new Error(errText || `HTTP ${res.status}: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function deleteDocument(id) {
+  return fetchJson(`${API_BASE}/documents/${id}`, {
+    method: 'DELETE'
+  });
+}
+
+export function getDocumentViewUrl(id) {
+  return `${API_BASE}/documents/${id}/view`;
+}
+
+export function getDocumentDownloadUrl(id) {
+  return `${API_BASE}/documents/${id}/download`;
 }
 
 /**
@@ -220,9 +403,12 @@ export async function createPayment(paymentData) {
 
 export async function listPayments(filters = {}) {
   const query = new URLSearchParams();
-  if (filters.accountId) query.set('accountId', filters.accountId);
+  if (filters.accountId || filters.supplierId) query.set('accountId', filters.accountId || filters.supplierId);
   if (filters.siteId) query.set('siteId', filters.siteId);
+  if (filters.employeeId) query.set('employeeId', filters.employeeId);
+  if (filters.bankAccountId) query.set('bankAccountId', filters.bankAccountId);
   if (filters.paymentMethod) query.set('paymentMethod', filters.paymentMethod);
+  if (filters.paymentContext) query.set('paymentContext', filters.paymentContext);
   if (filters.month) query.set('month', filters.month);
   if (filters.from) query.set('from', filters.from);
   if (filters.to) query.set('to', filters.to);
@@ -249,7 +435,7 @@ export async function getDailyRokar(filters = {}) {
 }
 
 /**
- * SITE DOCUMENTS REPOSITORY
+ * SITE DOCUMENTS REPOSITORY (Legacy compatibility)
  */
 export async function listSiteDocuments(siteId) {
   return fetchJson(`${API_BASE}/sites/${siteId}/documents`);
@@ -267,3 +453,4 @@ export async function deleteSiteDocument(id, siteId = 'any') {
     method: 'DELETE'
   });
 }
+
