@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import LoginScreen from './components/LoginScreen';
 import UserManagementModal from './components/UserManagementModal';
+import VoucherModal from './components/VoucherModal';
 
 import SitesOverview from './screens/SitesOverview';
 import SiteCategoriesView from './screens/SiteCategoriesView';
@@ -30,13 +31,8 @@ import DocumentUploadPage from './screens/DocumentUploadPage';
 import SupplierFormPage from './screens/SupplierFormPage';
 import SupplierExpensePage from './screens/SupplierExpensePage';
 import SiteFormPage from './screens/SiteFormPage';
-
-import NewExpenseModal from './components/NewExpenseModal';
-import RecordPaymentModal from './components/RecordPaymentModal';
-import ClearPaymentModal from './components/ClearPaymentModal';
-import NewSiteModal from './components/NewSiteModal';
-import NewAccountModal from './components/NewAccountModal';
-import VoucherModal from './components/VoucherModal';
+import ExpenseFormPage from './screens/ExpenseFormPage';
+import PaymentFormPage from './screens/PaymentFormPage';
 
 import {
   listSites,
@@ -48,10 +44,8 @@ import {
   getAccountLedger,
   createAccount,
   listExpenses,
-  createExpense,
   getExpenseById,
   listPayments,
-  createPayment,
   getSummaryMetrics,
   resetDemoData,
   getCurrentUser,
@@ -70,7 +64,14 @@ export default function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Sub-view Modes for Full-Page Flows
+  // Full-Page Forms Global Overlay State
+  const [isExpensePageActive, setIsExpensePageActive] = useState(false);
+  const [expensePagePrefills, setExpensePagePrefills] = useState({});
+
+  const [isPaymentPageActive, setIsPaymentPageActive] = useState(false);
+  const [paymentPagePrefills, setPaymentPagePrefills] = useState({});
+
+  // Sub-view Modes for Tab Full-Page Flows
   const [supplierMode, setSupplierMode] = useState('list'); // 'list' | 'detail' | 'form' | 'expense'
   const [employeeMode, setEmployeeMode] = useState('list'); // 'list' | 'detail' | 'form'
   const [propertyMode, setPropertyMode] = useState('list'); // 'list' | 'detail' | 'form'
@@ -107,21 +108,9 @@ export default function App() {
   const [activeCategoryLedger, setActiveCategoryLedger] = useState(null);
   const [activeKhataLedger, setActiveKhataLedger] = useState(null);
 
-  // Modal States
-  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [clearPaymentExpense, setClearPaymentExpense] = useState(null);
-  const [isNewSiteModalOpen, setIsNewSiteModalOpen] = useState(false);
-  const [isNewAccountModalOpen, setIsNewAccountModalOpen] = useState(false);
+  // Admin Modals (Non-form overlays)
   const [isUserManagementModalOpen, setIsUserManagementModalOpen] = useState(false);
   const [voucherData, setVoucherData] = useState(null);
-
-  const [modalPrefillSiteId, setModalPrefillSiteId] = useState(null);
-  const [modalPrefillCategory, setModalPrefillCategory] = useState(null);
-  const [modalPrefillAccountId, setModalPrefillAccountId] = useState(null);
-  const [modalPrefillEmployeeId, setModalPrefillEmployeeId] = useState(null);
-  const [modalPrefillContext, setModalPrefillContext] = useState(null);
-  const [modalPrefillAmount, setModalPrefillAmount] = useState(null);
 
   // Toast
   const [notification, setNotification] = useState(null);
@@ -195,6 +184,9 @@ export default function App() {
 
   // Tab change wrapper
   const handleTabChange = (tab) => {
+    setIsExpensePageActive(false);
+    setIsPaymentPageActive(false);
+
     setSelectedSiteId(null);
     setSelectedCategory(null);
     setSelectedAccountId(null);
@@ -255,21 +247,26 @@ export default function App() {
     }
   };
 
-  // Pre-fill and open expense modal
-  const handleOpenNewExpense = (siteId = null, category = null) => {
+  // Trigger Full-Page Expense Form
+  const handleOpenNewExpense = (siteId = null, category = null, supplierId = null) => {
     if (currentUser?.role === 'manager') {
       showToast('Manager role is read-only.');
       return;
     }
-    const safeSiteId = typeof siteId === 'string' ? siteId : null;
-    const safeCategory = typeof category === 'string' ? category : null;
+    const safeSiteId = typeof siteId === 'string' ? siteId : (selectedSiteId || null);
+    const safeSupplierId = typeof supplierId === 'string' ? supplierId : (selectedAccountId || null);
+    const safeCategory = typeof category === 'string' ? category : (selectedCategory || null);
 
-    setModalPrefillSiteId(safeSiteId || selectedSiteId || (sites[0] ? sites[0].id : null));
-    setModalPrefillCategory(safeCategory || selectedCategory || "Materials");
-    setIsExpenseModalOpen(true);
+    setExpensePagePrefills({
+      siteId: safeSiteId,
+      supplierId: safeSupplierId,
+      category: safeCategory
+    });
+    setIsExpensePageActive(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Pre-fill and open payment modal
+  // Trigger Full-Page Payment Form
   const handleOpenPayment = (opts = {}) => {
     if (currentUser?.role === 'manager') {
       showToast('Manager role is read-only.');
@@ -292,25 +289,15 @@ export default function App() {
       amt = opts.amount || null;
     }
 
-    setModalPrefillAccountId(accId || selectedAccountId || (accounts[0] ? accounts[0].id : null));
-    setModalPrefillSiteId(sId || selectedSiteId || null);
-    setModalPrefillEmployeeId(empId);
-    setModalPrefillContext(ctx);
-    setModalPrefillAmount(amt);
-    setIsPaymentModalOpen(true);
-  };
-
-  // Form Submissions
-  const handleCreateSite = async (siteData) => {
-    try {
-      const newSite = await createSite(siteData);
-      showToast(`Site '${newSite.name}' created successfully`);
-      setIsNewSiteModalOpen(false);
-      setSiteMode('overview');
-      refreshData();
-    } catch (err) {
-      alert(err.message || "Failed to create site");
-    }
+    setPaymentPagePrefills({
+      supplierId: accId || selectedAccountId || null,
+      siteId: sId || selectedSiteId || null,
+      employeeId: empId,
+      paymentContext: ctx,
+      amount: amt
+    });
+    setIsPaymentPageActive(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleToggleSiteStatus = async (siteId, currentStatus) => {
@@ -328,42 +315,6 @@ export default function App() {
     }
   };
 
-  const handleCreateAccount = async (accountData) => {
-    try {
-      const newAcc = await createAccount(accountData);
-      showToast(`Supplier '${newAcc.name}' created successfully`);
-      setIsNewAccountModalOpen(false);
-      setSupplierMode('list');
-      refreshData();
-    } catch (err) {
-      alert(err.message || "Failed to create supplier");
-    }
-  };
-
-  const handleCreateExpense = async (expenseData) => {
-    try {
-      const created = await createExpense(expenseData);
-      showToast(`Expense of Rs. ${Number(expenseData.amount).toLocaleString('en-PK')} recorded`);
-      setIsExpenseModalOpen(false);
-      refreshData();
-      return created;
-    } catch (err) {
-      alert(err.message || "Failed to record expense");
-      throw err;
-    }
-  };
-
-  const handleCreatePayment = async (paymentData) => {
-    try {
-      await createPayment(paymentData);
-      showToast(`Payment of Rs. ${Number(paymentData.amount).toLocaleString('en-PK')} recorded`);
-      setIsPaymentModalOpen(false);
-      refreshData();
-    } catch (err) {
-      alert(err.message || "Failed to record payment");
-    }
-  };
-
   const handleResetDemo = async () => {
     if (window.confirm("Reset database to clean seed state?")) {
       await resetDemoData();
@@ -378,6 +329,15 @@ export default function App() {
   // Breadcrumbs
   const getBreadcrumbs = () => {
     const crumbs = [];
+
+    if (isExpensePageActive) {
+      crumbs.push({ label: 'Record New Expense', id: 'expense-form' });
+      return crumbs;
+    }
+    if (isPaymentPageActive) {
+      crumbs.push({ label: 'Record Payment Disbursement', id: 'payment-form' });
+      return crumbs;
+    }
 
     if (currentTab === 'dashboard') {
       crumbs.push({ label: 'Executive Business Overview', id: 'dashboard-root' });
@@ -424,7 +384,11 @@ export default function App() {
   };
 
   const handleNavigateBreadcrumb = (crumb) => {
-    if (crumb.id === 'dashboard-root') {
+    if (crumb.id === 'expense-form') {
+      setIsExpensePageActive(false);
+    } else if (crumb.id === 'payment-form') {
+      setIsPaymentPageActive(false);
+    } else if (crumb.id === 'dashboard-root') {
       handleTabChange('dashboard');
     } else if (crumb.id === 'sites-root') {
       setSelectedSiteId(null);
@@ -538,326 +502,362 @@ export default function App() {
         <div className="flex-1 overflow-y-auto min-h-0 flex flex-col">
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
             
-            {/* DOMAIN 1: DASHBOARD */}
-            {currentTab === 'dashboard' && (
-              <DashboardView
-                sites={sites}
-                accounts={accounts}
-                payments={payments}
-                expenses={expenses}
-                summaryMetrics={summaryMetrics}
-                onSelectSite={handleSelectSite}
-                onSelectAccount={handleSelectAccount}
-                onNavigateTab={handleTabChange}
-                onOpenNewExpense={() => handleOpenNewExpense()}
-                onOpenPayment={() => handleOpenPayment()}
-                onOpenNewSite={() => {
-                  if (currentUser?.role === 'manager') return showToast('Manager role is read-only.');
-                  setEditingSite(null);
-                  setSiteMode('form');
-                  setCurrentTab('sites');
+            {/* FULL PAGE FORM: EXPENSE FORM */}
+            {isExpensePageActive ? (
+              <ExpenseFormPage
+                initialSiteId={expensePagePrefills.siteId}
+                initialSupplierId={expensePagePrefills.supplierId}
+                initialCategory={expensePagePrefills.category}
+                onBack={() => setIsExpensePageActive(false)}
+                onSaveSuccess={() => {
+                  showToast('Expense recorded successfully!');
+                  setIsExpensePageActive(false);
+                  refreshData();
                 }}
                 lang={lang}
-                currentUser={currentUser}
               />
-            )}
-
-            {/* DOMAIN 2: SITES */}
-            {currentTab === 'sites' && (
-              siteMode === 'form' ? (
-                <SiteFormPage
-                  site={editingSite}
-                  onBack={() => setSiteMode('overview')}
-                  onSaveSuccess={() => {
-                    showToast('Site saved successfully!');
-                    setSiteMode('overview');
-                    refreshData();
-                  }}
-                  lang={lang}
-                />
-              ) : !selectedSiteId ? (
-                <SitesOverview
-                  sites={sites}
-                  onSelectSite={handleSelectSite}
-                  onOpenNewSite={() => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingSite(null);
-                    setSiteMode('form');
-                  }}
-                  onOpenNewExpense={handleOpenNewExpense}
-                  onToggleSiteStatus={handleToggleSiteStatus}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              ) : !selectedCategory ? (
-                <SiteCategoriesView
-                  siteData={activeSiteCategories}
-                  onBack={() => {
-                    setSelectedSiteId(null);
-                    setSiteMode('overview');
-                  }}
-                  onSelectCategory={handleSelectCategory}
-                  onOpenNewExpense={handleOpenNewExpense}
-                  onOpenPayment={handleOpenPayment}
-                  onToggleSiteStatus={handleToggleSiteStatus}
-                  onRefresh={refreshData}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              ) : (
-                <CategoryLedgerView
-                  ledgerData={activeCategoryLedger}
-                  onBack={() => {
-                    setSelectedCategory(null);
-                    setHighlightExpenseId(null);
-                    setSiteMode('categories');
-                  }}
-                  onOpenPartyKhata={handleSelectAccount}
-                  onOpenNewExpense={handleOpenNewExpense}
-                  onOpenClearPayment={(exp) => {
-                    if (currentUser?.role === 'manager') return showToast('Manager role is read-only.');
-                    setClearPaymentExpense(exp);
-                  }}
-                  onOpenVoucher={handleOpenVoucher}
-                  highlightExpenseId={highlightExpenseId}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              )
-            )}
-
-            {/* DOMAIN 3: PROPERTIES */}
-            {currentTab === 'properties' && (
-              propertyMode === 'form' ? (
-                <PropertyFormPage
-                  property={editingProperty}
-                  onBack={() => setPropertyMode('list')}
-                  onSaveSuccess={() => {
-                    showToast('Property saved successfully!');
-                    setPropertyMode('list');
-                    refreshData();
-                  }}
-                  lang={lang}
-                />
-              ) : propertyMode === 'detail' && selectedPropertyId ? (
-                <PropertyDetail
-                  propertyId={selectedPropertyId}
-                  onBack={() => setPropertyMode('list')}
-                  onOpenUploadDocument={(opts) => {
-                    setUploadDocPrefills(opts || {});
-                    setDocumentMode('upload');
-                    setCurrentTab('documents');
-                  }}
-                  lang={lang}
-                />
-              ) : (
-                <PropertiesView
-                  onSelectProperty={(id) => {
-                    setSelectedPropertyId(id);
-                    setPropertyMode('detail');
-                  }}
-                  onOpenNewProperty={() => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingProperty(null);
-                    setPropertyMode('form');
-                  }}
-                  onEditProperty={(prop) => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingProperty(prop);
-                    setPropertyMode('form');
-                  }}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              )
-            )}
-
-            {/* DOMAIN 4: SUPPLIERS / KHATAS */}
-            {(currentTab === 'suppliers' || currentTab === 'khatas') && (
-              supplierMode === 'form' ? (
-                <SupplierFormPage
-                  supplier={editingSupplier}
-                  onBack={() => setSupplierMode('list')}
-                  onSaveSuccess={() => {
-                    showToast('Supplier saved successfully!');
-                    setSupplierMode('list');
-                    refreshData();
-                  }}
-                  lang={lang}
-                />
-              ) : supplierMode === 'expense' ? (
-                <SupplierExpensePage
-                  initialSupplierId={selectedAccountId}
-                  onBack={() => setSupplierMode('list')}
-                  onSaveSuccess={() => {
-                    showToast('Supplier expense recorded successfully!');
-                    setSupplierMode('list');
-                    refreshData();
-                  }}
-                  lang={lang}
-                />
-              ) : !selectedAccountId || supplierMode === 'list' ? (
-                <KhatasList
-                  accounts={accounts}
-                  onSelectAccount={handleSelectAccount}
-                  onOpenNewAccount={() => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingSupplier(null);
-                    setSupplierMode('form');
-                  }}
-                  onOpenSupplierExpense={(supId) => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    if (supId) setSelectedAccountId(supId);
-                    setSupplierMode('expense');
-                  }}
-                  onOpenPayment={handleOpenPayment}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              ) : (
-                <KhataDetail
-                  ledger={activeKhataLedger}
-                  onBack={() => {
-                    setSelectedAccountId(null);
-                    setSupplierMode('list');
-                  }}
-                  onOpenCategoryLedger={(siteId, catName) => {
-                    handleSelectCategory(catName);
-                    if (siteId) setSelectedSiteId(siteId);
-                  }}
-                  onOpenPayment={handleOpenPayment}
-                  onOpenVoucher={handleOpenVoucher}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              )
-            )}
-
-            {/* DOMAIN 5: EMPLOYEES */}
-            {currentTab === 'employees' && (
-              employeeMode === 'form' ? (
-                <EmployeeFormPage
-                  employee={editingEmployee}
-                  onBack={() => setEmployeeMode('list')}
-                  onSaveSuccess={() => {
-                    showToast('Employee saved successfully!');
-                    setEmployeeMode('list');
-                    refreshData();
-                  }}
-                  lang={lang}
-                />
-              ) : employeeMode === 'detail' && selectedEmployeeId ? (
-                <EmployeeDetail
-                  employeeId={selectedEmployeeId}
-                  onBack={() => setEmployeeMode('list')}
-                  onOpenPayment={handleOpenPayment}
-                  lang={lang}
-                />
-              ) : (
-                <EmployeesView
-                  onSelectEmployee={(id) => {
-                    setSelectedEmployeeId(id);
-                    setEmployeeMode('detail');
-                  }}
-                  onOpenNewEmployee={() => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingEmployee(null);
-                    setEmployeeMode('form');
-                  }}
-                  onEditEmployee={(emp) => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingEmployee(emp);
-                    setEmployeeMode('form');
-                  }}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              )
-            )}
-
-            {/* DOMAIN 6: PAYMENTS */}
-            {currentTab === 'payments' && (
-              <PaymentsScreen
-                payments={payments}
-                sites={sites}
-                accounts={accounts}
-                onOpenPayment={() => handleOpenPayment()}
-                onOpenPartyKhata={handleSelectAccount}
-                onOpenSiteCategory={handleOpenSiteCategory}
+            ) : isPaymentPageActive ? (
+              <PaymentFormPage
+                initialSupplierId={paymentPagePrefills.supplierId}
+                initialSiteId={paymentPagePrefills.siteId}
+                initialEmployeeId={paymentPagePrefills.employeeId}
+                initialPaymentContext={paymentPagePrefills.paymentContext}
+                initialAmount={paymentPagePrefills.amount}
+                onBack={() => setIsPaymentPageActive(false)}
+                onSaveSuccess={() => {
+                  showToast('Payment recorded successfully!');
+                  setIsPaymentPageActive(false);
+                  refreshData();
+                }}
                 lang={lang}
-                currentUser={currentUser}
               />
-            )}
+            ) : (
+              <>
+                {/* DOMAIN 1: DASHBOARD */}
+                {currentTab === 'dashboard' && (
+                  <DashboardView
+                    sites={sites}
+                    accounts={accounts}
+                    payments={payments}
+                    expenses={expenses}
+                    summaryMetrics={summaryMetrics}
+                    onSelectSite={handleSelectSite}
+                    onSelectAccount={handleSelectAccount}
+                    onNavigateTab={handleTabChange}
+                    onOpenNewExpense={() => handleOpenNewExpense()}
+                    onOpenPayment={() => handleOpenPayment()}
+                    onOpenNewSite={() => {
+                      if (currentUser?.role === 'manager') return showToast('Manager role is read-only.');
+                      setEditingSite(null);
+                      setSiteMode('form');
+                      setCurrentTab('sites');
+                    }}
+                    lang={lang}
+                    currentUser={currentUser}
+                  />
+                )}
 
-            {/* DOMAIN 7: DOCUMENTS */}
-            {currentTab === 'documents' && (
-              documentMode === 'upload' ? (
-                <DocumentUploadPage
-                  initialSiteId={uploadDocPrefills.siteId}
-                  initialPropertyId={uploadDocPrefills.propertyId}
-                  initialSupplierId={uploadDocPrefills.supplierId}
-                  initialEmployeeId={uploadDocPrefills.employeeId}
-                  onBack={() => setDocumentMode('list')}
-                  onSaveSuccess={() => {
-                    showToast('Document uploaded successfully!');
-                    setDocumentMode('list');
-                    refreshData();
-                  }}
-                  lang={lang}
-                />
-              ) : (
-                <DocumentsView
-                  onOpenUploadDocument={(prefills) => {
-                    setUploadDocPrefills(prefills || {});
-                    setDocumentMode('upload');
-                  }}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              )
-            )}
+                {/* DOMAIN 2: SITES */}
+                {currentTab === 'sites' && (
+                  siteMode === 'form' ? (
+                    <SiteFormPage
+                      site={editingSite}
+                      onBack={() => setSiteMode('overview')}
+                      onSaveSuccess={() => {
+                        showToast('Site saved successfully!');
+                        setSiteMode('overview');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
+                  ) : !selectedSiteId ? (
+                    <SitesOverview
+                      sites={sites}
+                      onSelectSite={handleSelectSite}
+                      onOpenNewSite={() => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingSite(null);
+                        setSiteMode('form');
+                      }}
+                      onOpenNewExpense={handleOpenNewExpense}
+                      onToggleSiteStatus={handleToggleSiteStatus}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  ) : !selectedCategory ? (
+                    <SiteCategoriesView
+                      siteData={activeSiteCategories}
+                      onBack={() => {
+                        setSelectedSiteId(null);
+                        setSiteMode('overview');
+                      }}
+                      onSelectCategory={handleSelectCategory}
+                      onOpenNewExpense={handleOpenNewExpense}
+                      onOpenPayment={handleOpenPayment}
+                      onToggleSiteStatus={handleToggleSiteStatus}
+                      onRefresh={refreshData}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  ) : (
+                    <CategoryLedgerView
+                      ledgerData={activeCategoryLedger}
+                      onBack={() => {
+                        setSelectedCategory(null);
+                        setHighlightExpenseId(null);
+                        setSiteMode('categories');
+                      }}
+                      onOpenPartyKhata={handleSelectAccount}
+                      onOpenNewExpense={handleOpenNewExpense}
+                      onOpenClearPayment={(exp) => {
+                        if (currentUser?.role === 'manager') return showToast('Manager role is read-only.');
+                        handleOpenPayment({
+                          supplierId: exp.supplierId,
+                          siteId: exp.siteId,
+                          amount: exp.amount
+                        });
+                      }}
+                      onOpenVoucher={handleOpenVoucher}
+                      highlightExpenseId={highlightExpenseId}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  )
+                )}
 
-            {/* DOMAIN 8: BANKS */}
-            {currentTab === 'banks' && (
-              bankMode === 'form' ? (
-                <BankFormPage
-                  bank={editingBank}
-                  onBack={() => setBankMode('list')}
-                  onSaveSuccess={() => {
-                    showToast('Bank account saved successfully!');
-                    setBankMode('list');
-                    refreshData();
-                  }}
-                  lang={lang}
-                />
-              ) : (
-                <BanksView
-                  onOpenNewBank={() => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingBank(null);
-                    setBankMode('form');
-                  }}
-                  onEditBank={(b) => {
-                    if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
-                    setEditingBank(b);
-                    setBankMode('form');
-                  }}
-                  lang={lang}
-                  currentUser={currentUser}
-                />
-              )
-            )}
+                {/* DOMAIN 3: PROPERTIES */}
+                {currentTab === 'properties' && (
+                  propertyMode === 'form' ? (
+                    <PropertyFormPage
+                      property={editingProperty}
+                      onBack={() => setPropertyMode('list')}
+                      onSaveSuccess={() => {
+                        showToast('Property saved successfully!');
+                        setPropertyMode('list');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
+                  ) : propertyMode === 'detail' && selectedPropertyId ? (
+                    <PropertyDetail
+                      propertyId={selectedPropertyId}
+                      onBack={() => setPropertyMode('list')}
+                      onOpenUploadDocument={(opts) => {
+                        setUploadDocPrefills(opts || {});
+                        setDocumentMode('upload');
+                        setCurrentTab('documents');
+                      }}
+                      lang={lang}
+                    />
+                  ) : (
+                    <PropertiesView
+                      onSelectProperty={(id) => {
+                        setSelectedPropertyId(id);
+                        setPropertyMode('detail');
+                      }}
+                      onOpenNewProperty={() => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingProperty(null);
+                        setPropertyMode('form');
+                      }}
+                      onEditProperty={(prop) => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingProperty(prop);
+                        setPropertyMode('form');
+                      }}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  )
+                )}
 
-            {/* DOMAIN 9: REPORTS */}
-            {currentTab === 'reports' && (
-              <ReportsView
-                sites={sites}
-                accounts={accounts}
-                onOpenSiteDetail={handleSelectSite}
-                onOpenKhataDetail={handleSelectAccount}
-                lang={lang}
-                currentUser={currentUser}
-              />
+                {/* DOMAIN 4: SUPPLIERS / KHATAS */}
+                {(currentTab === 'suppliers' || currentTab === 'khatas') && (
+                  supplierMode === 'form' ? (
+                    <SupplierFormPage
+                      supplier={editingSupplier}
+                      onBack={() => setSupplierMode('list')}
+                      onSaveSuccess={() => {
+                        showToast('Supplier saved successfully!');
+                        setSupplierMode('list');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
+                  ) : supplierMode === 'expense' ? (
+                    <SupplierExpensePage
+                      initialSupplierId={selectedAccountId}
+                      onBack={() => setSupplierMode('list')}
+                      onSaveSuccess={() => {
+                        showToast('Supplier expense recorded successfully!');
+                        setSupplierMode('list');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
+                  ) : supplierMode === 'detail' && selectedAccountId ? (
+                    <KhataDetail
+                      ledger={activeKhataLedger}
+                      onBack={() => {
+                        setSelectedAccountId(null);
+                        setSupplierMode('list');
+                      }}
+                      onOpenCategoryLedger={(siteId, catName) => {
+                        handleSelectCategory(catName);
+                        if (siteId) setSelectedSiteId(siteId);
+                      }}
+                      onOpenPayment={handleOpenPayment}
+                      onOpenVoucher={handleOpenVoucher}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  ) : (
+                    <KhatasList
+                      accounts={accounts}
+                      onSelectAccount={handleSelectAccount}
+                      onOpenNewAccount={() => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingSupplier(null);
+                        setSupplierMode('form');
+                      }}
+                      onOpenSupplierExpense={(supId) => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        handleOpenNewExpense(null, null, supId);
+                      }}
+                      onOpenPayment={handleOpenPayment}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  )
+                )}
+
+                {/* DOMAIN 5: EMPLOYEES */}
+                {currentTab === 'employees' && (
+                  employeeMode === 'form' ? (
+                    <EmployeeFormPage
+                      employee={editingEmployee}
+                      onBack={() => setEmployeeMode('list')}
+                      onSaveSuccess={() => {
+                        showToast('Employee saved successfully!');
+                        setEmployeeMode('list');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
+                  ) : employeeMode === 'detail' && selectedEmployeeId ? (
+                    <EmployeeDetail
+                      employeeId={selectedEmployeeId}
+                      onBack={() => setEmployeeMode('list')}
+                      onOpenPayment={handleOpenPayment}
+                      lang={lang}
+                    />
+                  ) : (
+                    <EmployeesView
+                      onSelectEmployee={(id) => {
+                        setSelectedEmployeeId(id);
+                        setEmployeeMode('detail');
+                      }}
+                      onOpenNewEmployee={() => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingEmployee(null);
+                        setEmployeeMode('form');
+                      }}
+                      onEditEmployee={(emp) => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingEmployee(emp);
+                        setEmployeeMode('form');
+                      }}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  )
+                )}
+
+                {/* DOMAIN 6: PAYMENTS */}
+                {currentTab === 'payments' && (
+                  <PaymentsScreen
+                    payments={payments}
+                    sites={sites}
+                    accounts={accounts}
+                    onOpenPayment={() => handleOpenPayment()}
+                    onOpenPartyKhata={handleSelectAccount}
+                    onOpenSiteCategory={handleOpenSiteCategory}
+                    lang={lang}
+                    currentUser={currentUser}
+                  />
+                )}
+
+                {/* DOMAIN 7: DOCUMENTS */}
+                {currentTab === 'documents' && (
+                  documentMode === 'upload' ? (
+                    <DocumentUploadPage
+                      initialSiteId={uploadDocPrefills.siteId}
+                      initialPropertyId={uploadDocPrefills.propertyId}
+                      initialSupplierId={uploadDocPrefills.supplierId}
+                      initialEmployeeId={uploadDocPrefills.employeeId}
+                      onBack={() => setDocumentMode('list')}
+                      onSaveSuccess={() => {
+                        showToast('Document uploaded successfully!');
+                        setDocumentMode('list');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
+                  ) : (
+                    <DocumentsView
+                      onOpenUploadDocument={(prefills) => {
+                        setUploadDocPrefills(prefills || {});
+                        setDocumentMode('upload');
+                      }}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  )
+                )}
+
+                {/* DOMAIN 8: BANKS */}
+                {currentTab === 'banks' && (
+                  bankMode === 'form' ? (
+                    <BankFormPage
+                      bank={editingBank}
+                      onBack={() => setBankMode('list')}
+                      onSaveSuccess={() => {
+                        showToast('Bank account saved successfully!');
+                        setBankMode('list');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
+                  ) : (
+                    <BanksView
+                      onOpenNewBank={() => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingBank(null);
+                        setBankMode('form');
+                      }}
+                      onEditBank={(b) => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingBank(b);
+                        setBankMode('form');
+                      }}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  )
+                )}
+
+                {/* DOMAIN 9: REPORTS */}
+                {currentTab === 'reports' && (
+                  <ReportsView
+                    sites={sites}
+                    accounts={accounts}
+                    onOpenSiteDetail={handleSelectSite}
+                    onOpenKhataDetail={handleSelectAccount}
+                    lang={lang}
+                    currentUser={currentUser}
+                  />
+                )}
+              </>
             )}
           </main>
 
@@ -882,60 +882,7 @@ export default function App() {
         </div>
       </div>
 
-      {/* Modals — Only active for Admin */}
-      <NewExpenseModal
-        isOpen={isExpenseModalOpen}
-        onClose={() => setIsExpenseModalOpen(false)}
-        onSubmit={handleCreateExpense}
-        sites={sites}
-        accounts={accounts}
-        preselectedSiteId={modalPrefillSiteId}
-        preselectedCategory={modalPrefillCategory}
-        onOpenNewAccount={() => {
-          setEditingSupplier(null);
-          setSupplierMode('form');
-          setCurrentTab('suppliers');
-        }}
-        onOpenVoucher={handleOpenVoucher}
-        lang={lang}
-      />
-
-      <RecordPaymentModal
-        isOpen={isPaymentModalOpen}
-        onClose={() => setIsPaymentModalOpen(false)}
-        onSubmit={handleCreatePayment}
-        accounts={accounts}
-        sites={sites}
-        preselectedAccountId={modalPrefillAccountId}
-        preselectedSiteId={modalPrefillSiteId}
-        preselectedEmployeeId={modalPrefillEmployeeId}
-        preselectedPaymentContext={modalPrefillContext}
-        preselectedAmount={modalPrefillAmount}
-        lang={lang}
-      />
-
-      <ClearPaymentModal
-        isOpen={Boolean(clearPaymentExpense)}
-        onClose={() => setClearPaymentExpense(null)}
-        onSubmit={handleCreatePayment}
-        expense={clearPaymentExpense}
-        lang={lang}
-      />
-
-      <NewSiteModal
-        isOpen={isNewSiteModalOpen}
-        onClose={() => setIsNewSiteModalOpen(false)}
-        onSubmit={handleCreateSite}
-        lang={lang}
-      />
-
-      <NewAccountModal
-        isOpen={isNewAccountModalOpen}
-        onClose={() => setIsNewAccountModalOpen(false)}
-        onSubmit={handleCreateAccount}
-        lang={lang}
-      />
-
+      {/* Non-form Overlays (Voucher & Admin Users only) */}
       <UserManagementModal
         isOpen={isUserManagementModalOpen}
         onClose={() => setIsUserManagementModalOpen(false)}
