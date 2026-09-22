@@ -208,10 +208,12 @@ export default function PaymentFormPage({
         <div className="space-y-4">
           {/* Payment Context Selector */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="paymentContext" className="block text-xs font-semibold text-ink mb-1">
               Payment Category / Recipient Type <span className="text-red-500">*</span>
             </label>
             <select
+              id="paymentContext"
+              name="paymentContext"
               value={paymentContext}
               onChange={(e) => setPaymentContext(e.target.value)}
               className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry font-bold"
@@ -225,10 +227,12 @@ export default function PaymentFormPage({
           {/* Supplier Selector */}
           {paymentContext === 'supplier_payment' && (
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">
+              <label htmlFor="paymentSupplierId" className="block text-xs font-semibold text-ink mb-1">
                 Supplier / Vendor <span className="text-red-500">*</span>
               </label>
               <select
+                id="paymentSupplierId"
+                name="supplierId"
                 required
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
@@ -247,10 +251,12 @@ export default function PaymentFormPage({
           {/* Employee Selector */}
           {paymentContext === 'employee_salary' && (
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">
+              <label htmlFor="paymentEmployeeId" className="block text-xs font-semibold text-ink mb-1">
                 Employee <span className="text-red-500">*</span>
               </label>
               <select
+                id="paymentEmployeeId"
+                name="employeeId"
                 required
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
@@ -322,11 +328,13 @@ export default function PaymentFormPage({
           {/* Direct Amount input */}
           {(paymentContext === 'employee_salary' || paymentContext === 'site_clearance' || selectedBills.length === 0) && (
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">
+              <label htmlFor="directAmount" className="block text-xs font-semibold text-ink mb-1">
                 Disbursement Amount (Rs.) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
+                id="directAmount"
+                name="directAmount"
                 required
                 min="1"
                 step="any"
@@ -377,10 +385,12 @@ export default function PaymentFormPage({
           {/* Bank Account Selection (If Bank or Cheque) */}
           {(paymentMethod === 'bank' || paymentMethod === 'cheque') && (
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">
+              <label htmlFor="paymentBankAccountId" className="block text-xs font-semibold text-ink mb-1">
                 Select Company Bank Account <span className="text-red-500">*</span>
               </label>
               <select
+                id="paymentBankAccountId"
+                name="bankAccountId"
                 required
                 value={bankAccountId}
                 onChange={(e) => setBankAccountId(e.target.value)}
@@ -399,11 +409,13 @@ export default function PaymentFormPage({
           {/* Date & Reference */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">
+              <label htmlFor="paymentDate" className="block text-xs font-semibold text-ink mb-1">
                 Payment Date <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"
+                id="paymentDate"
+                name="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -411,11 +423,13 @@ export default function PaymentFormPage({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1">
+              <label htmlFor="referenceNo" className="block text-xs font-semibold text-ink mb-1">
                 Ref / Cheque #
               </label>
               <input
                 type="text"
+                id="referenceNo"
+                name="referenceNo"
                 value={referenceNo}
                 onChange={(e) => setReferenceNo(e.target.value)}
                 placeholder="e.g. CHQ-99102"
@@ -426,11 +440,13 @@ export default function PaymentFormPage({
 
           {/* Remarks */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="paymentRemarks" className="block text-xs font-semibold text-ink mb-1">
               Remarks
             </label>
             <input
               type="text"
+              id="paymentRemarks"
+              name="remarks"
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               placeholder="Additional payment notes..."

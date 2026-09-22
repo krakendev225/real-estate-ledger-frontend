@@ -7,6 +7,7 @@ export default function KhatasList({
   onSelectAccount,
   onOpenPayment,
   onOpenNewAccount,
+  onOpenSupplierExpense,
   lang = 'en',
   currentUser
 }) {

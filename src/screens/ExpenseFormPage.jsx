@@ -152,10 +152,12 @@ export default function ExpenseFormPage({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Site Selection */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="siteId" className="block text-xs font-semibold text-ink mb-1">
               Development Site (Optional if Supplier selected)
             </label>
             <select
+              id="siteId"
+              name="siteId"
               value={formData.siteId}
               onChange={(e) => setFormData({ ...formData, siteId: e.target.value })}
               className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
@@ -171,10 +173,12 @@ export default function ExpenseFormPage({
 
           {/* Supplier Selection */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="supplierId" className="block text-xs font-semibold text-ink mb-1">
               Supplier / Party (Optional if Site selected)
             </label>
             <select
+              id="supplierId"
+              name="supplierId"
               value={formData.supplierId}
               onChange={(e) => setFormData({ ...formData, supplierId: e.target.value })}
               className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
@@ -201,6 +205,7 @@ export default function ExpenseFormPage({
               }`}>
                 <input
                   type="radio"
+                  id="paymentModeCash"
                   name="paymentMode"
                   value="cash"
                   checked={formData.paymentMode === 'cash'}
@@ -222,6 +227,7 @@ export default function ExpenseFormPage({
               }`}>
                 <input
                   type="radio"
+                  id="paymentModeCredit"
                   name="paymentMode"
                   value="credit"
                   checked={formData.paymentMode === 'credit'}
@@ -240,10 +246,12 @@ export default function ExpenseFormPage({
 
           {/* Category */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="category" className="block text-xs font-semibold text-ink mb-1">
               Category <span className="text-red-500">*</span>
             </label>
             <select
+              id="category"
+              name="category"
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
@@ -258,13 +266,15 @@ export default function ExpenseFormPage({
 
           {/* Amount */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="amount" className="block text-xs font-semibold text-ink mb-1">
               Total Amount (Rs.) <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <DollarSign className="w-4 h-4 absolute left-3 top-2.5 text-ink-light" />
               <input
                 type="number"
+                id="amount"
+                name="amount"
                 required
                 min="1"
                 step="any"
@@ -278,11 +288,13 @@ export default function ExpenseFormPage({
 
           {/* Expense Description */}
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="itemDescription" className="block text-xs font-semibold text-ink mb-1">
               Expense Item Description / Particulars
             </label>
             <input
               type="text"
+              id="itemDescription"
+              name="itemDescription"
               value={formData.itemDescription}
               onChange={(e) => setFormData({ ...formData, itemDescription: e.target.value })}
               placeholder="e.g. 100 Bags Cement delivered at Site A"
@@ -292,12 +304,14 @@ export default function ExpenseFormPage({
 
           {/* Quantity & Unit Rate (Optional Breakdown) */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="quantity" className="block text-xs font-semibold text-ink mb-1">
               Quantity & Unit (Optional)
             </label>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
+                id="quantity"
+                name="quantity"
                 step="any"
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
@@ -306,6 +320,8 @@ export default function ExpenseFormPage({
               />
               <input
                 type="text"
+                id="unit"
+                name="unit"
                 value={formData.unit}
                 onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
                 placeholder="Unit (Bags, Tons)"
@@ -316,11 +332,13 @@ export default function ExpenseFormPage({
 
           {/* Unit Rate */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="unitRate" className="block text-xs font-semibold text-ink mb-1">
               Unit Rate (Rs.) (Optional)
             </label>
             <input
               type="number"
+              id="unitRate"
+              name="unitRate"
               step="any"
               value={formData.unitRate}
               onChange={(e) => setFormData({ ...formData, unitRate: e.target.value })}
@@ -331,11 +349,13 @@ export default function ExpenseFormPage({
 
           {/* Bill / Invoice # */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="billNo" className="block text-xs font-semibold text-ink mb-1">
               Bill / Invoice #
             </label>
             <input
               type="text"
+              id="billNo"
+              name="billNo"
               value={formData.billNo}
               onChange={(e) => setFormData({ ...formData, billNo: e.target.value })}
               placeholder="e.g. INV-9042"
@@ -345,11 +365,13 @@ export default function ExpenseFormPage({
 
           {/* Vehicle # */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="vehicleNo" className="block text-xs font-semibold text-ink mb-1">
               Vehicle #
             </label>
             <input
               type="text"
+              id="vehicleNo"
+              name="vehicleNo"
               value={formData.vehicleNo}
               onChange={(e) => setFormData({ ...formData, vehicleNo: e.target.value })}
               placeholder="e.g. LES-18-442"
@@ -359,13 +381,15 @@ export default function ExpenseFormPage({
 
           {/* Date */}
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="expenseDate" className="block text-xs font-semibold text-ink mb-1">
               Date <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <Calendar className="w-4 h-4 absolute left-3 top-2.5 text-ink-light" />
               <input
                 type="date"
+                id="expenseDate"
+                name="date"
                 required
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
@@ -376,11 +400,13 @@ export default function ExpenseFormPage({
 
           {/* Remarks */}
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-ink mb-1">
+            <label htmlFor="remarks" className="block text-xs font-semibold text-ink mb-1">
               Remarks & Additional Notes
             </label>
             <input
               type="text"
+              id="remarks"
+              name="remarks"
               value={formData.remarks}
               onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
               placeholder="Additional notes..."
