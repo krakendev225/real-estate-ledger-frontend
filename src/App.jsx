@@ -47,7 +47,6 @@ import {
   getExpenseById,
   listPayments,
   getSummaryMetrics,
-  resetDemoData,
   getCurrentUser,
   logoutUser
 } from './data/db';
@@ -312,17 +311,6 @@ export default function App() {
       await refreshData();
     } catch (err) {
       alert(err.message || "Failed to update site status");
-    }
-  };
-
-  const handleResetDemo = async () => {
-    if (window.confirm("Reset database to clean seed state?")) {
-      await resetDemoData();
-      showToast("Database reset to demo state.");
-      setSelectedSiteId(null);
-      setSelectedCategory(null);
-      setSelectedAccountId(null);
-      refreshData();
     }
   };
 
@@ -612,9 +600,11 @@ export default function App() {
                       onOpenClearPayment={(exp) => {
                         if (currentUser?.role === 'manager') return showToast('Manager role is read-only.');
                         handleOpenPayment({
-                          supplierId: exp.supplierId,
-                          siteId: exp.siteId,
-                          amount: exp.amount
+                          supplierId: null,
+                          siteId: selectedSiteId || exp.siteId,
+                          expenseId: exp.id,
+                          amount: exp.rowPending || exp.amount,
+                          paymentContext: 'site_clearance'
                         });
                       }}
                       onOpenVoucher={handleOpenVoucher}
@@ -869,14 +859,6 @@ export default function App() {
                 <span className="text-ink-light">•</span>
                 <span>Commercial ERP Engine v2.0</span>
               </div>
-              {currentUser?.role === 'admin' && (
-                <button
-                  onClick={handleResetDemo}
-                  className="text-ink-light hover:text-ink transition-colors"
-                >
-                  Reset Seed Data
-                </button>
-              )}
             </div>
           </footer>
         </div>

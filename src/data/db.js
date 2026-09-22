@@ -236,7 +236,8 @@ export async function listEmployees() {
 }
 
 export async function getEmployee(id) {
-  return fetchJson(`${API_BASE}/employees/${id}`);
+  const cleanId = (typeof id === 'object' && id !== null) ? (id.id || id.employeeId) : id;
+  return fetchJson(`${API_BASE}/employees/${cleanId}`);
 }
 
 export async function createEmployee(employeeData) {
@@ -247,25 +248,29 @@ export async function createEmployee(employeeData) {
 }
 
 export async function updateEmployee(id, updates) {
-  return fetchJson(`${API_BASE}/employees/${id}`, {
+  const cleanId = (typeof id === 'object' && id !== null) ? (id.id || id.employeeId) : id;
+  return fetchJson(`${API_BASE}/employees/${cleanId}`, {
     method: 'PATCH',
     body: JSON.stringify(updates)
   });
 }
 
 export async function deactivateEmployee(id) {
-  return fetchJson(`${API_BASE}/employees/${id}`, {
+  const cleanId = (typeof id === 'object' && id !== null) ? (id.id || id.employeeId) : id;
+  return fetchJson(`${API_BASE}/employees/${cleanId}`, {
     method: 'DELETE'
   });
 }
 
 export async function getEmployeeSalaryPeriods(id, year) {
+  const cleanId = (typeof id === 'object' && id !== null) ? (id.id || id.employeeId) : id;
   const query = year ? `?year=${year}` : '';
-  return fetchJson(`${API_BASE}/employees/${id}/salary-periods${query}`);
+  return fetchJson(`${API_BASE}/employees/${cleanId}/salary-periods${query}`);
 }
 
 export async function generateEmployeeSalaryPeriods(id, year) {
-  return fetchJson(`${API_BASE}/employees/${id}/salary-periods/generate`, {
+  const cleanId = (typeof id === 'object' && id !== null) ? (id.id || id.employeeId) : id;
+  return fetchJson(`${API_BASE}/employees/${cleanId}/salary-periods/generate`, {
     method: 'POST',
     body: JSON.stringify({ year })
   });

@@ -6,6 +6,7 @@ export default function PaymentFormPage({
   initialSupplierId = null,
   initialSiteId = null,
   initialEmployeeId = null,
+  initialExpenseId = null,
   initialPaymentContext = null,
   initialAmount = null,
   onBack,
@@ -18,6 +19,7 @@ export default function PaymentFormPage({
   const [supplierId, setSupplierId] = useState(initialSupplierId || '');
   const [siteId, setSiteId] = useState(initialSiteId || '');
   const [employeeId, setEmployeeId] = useState(initialEmployeeId || '');
+  const [expenseId, setExpenseId] = useState(initialExpenseId || '');
   const [bankAccountId, setBankAccountId] = useState('');
   const [directAmount, setDirectAmount] = useState(initialAmount ? String(initialAmount) : '');
 
@@ -156,6 +158,11 @@ export default function PaymentFormPage({
           return;
         }
         payload.employeeId = employeeId;
+      } else if (paymentContext === 'site_clearance') {
+        payload.supplierId = null;
+        payload.siteId = siteId || initialSiteId;
+        payload.expenseId = expenseId || initialExpenseId;
+        payload.allocations = [];
       } else {
         if (!supplierId && paymentContext === 'supplier_payment') {
           setError('Please select a supplier');

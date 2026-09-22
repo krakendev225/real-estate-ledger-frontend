@@ -56,6 +56,10 @@
   @apply bg-surface border border-erp-border rounded-erp shadow-erp transition-all;
 }
 
+.print-only {
+  display: none;
+}
+
 /* Print Stylesheet for A5 Vouchers and Clean Reports */
 @media print {
   html, body, #root {

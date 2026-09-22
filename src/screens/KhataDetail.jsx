@@ -39,6 +39,15 @@ export default function KhataDetail({
 
   return (
     <div className="space-y-4">
+      {/* Official Print Header */}
+      <div className="print-only mb-6 text-center border-b-2 border-black pb-4">
+        <h1 className="text-xl font-bold uppercase tracking-wider">Real Estate Business Management ERP</h1>
+        <h2 className="text-base font-semibold mt-1">Supplier Khata Statement — {account.name}</h2>
+        <p className="text-xs text-gray-600 mt-0.5">
+          Category: {account.category} {account.person ? `| Person: ${account.person}` : ''} | Report Date: {new Date().toLocaleDateString('en-PK')}
+        </p>
+      </div>
+
       {/* Top Bar: Back + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <button
