@@ -474,7 +474,6 @@ export default function App() {
           onNavigateBreadcrumb={handleNavigateBreadcrumb}
           lang={lang}
           setLang={setLang}
-          onResetDemo={handleResetDemo}
           onOpenNewExpense={() => handleOpenNewExpense()}
           onOpenPayment={() => handleOpenPayment()}
           currentUser={currentUser}
