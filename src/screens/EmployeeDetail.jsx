@@ -22,14 +22,26 @@ export default function EmployeeDetail({
     setLoading(true);
     setError(null);
     try {
-      const [empData, periodsData, payData] = await Promise.all([
-        getEmployee(employeeId),
-        getEmployeeSalaryPeriods(employeeId, selectedYear),
-        listPayments({ employeeId })
-      ]);
+      const cleanId = (typeof employeeId === 'object' && employeeId !== null) ? (employeeId.id || employeeId.employeeId) : employeeId;
+      if (!cleanId) {
+        setError('Invalid employee ID');
+        setLoading(false);
+        return;
+      }
+      
+      const empData = await getEmployee(cleanId);
       setEmployee(empData);
-      setSalaryPeriods(periodsData || []);
-      setPayments(payData || []);
+
+      try {
+        const [periodsData, payData] = await Promise.all([
+          getEmployeeSalaryPeriods(cleanId, selectedYear),
+          listPayments({ employeeId: cleanId })
+        ]);
+        setSalaryPeriods(periodsData || []);
+        setPayments(payData || []);
+      } catch (subErr) {
+        console.warn('Sub-resource load error for employee:', subErr);
+      }
     } catch (err) {
       setError(err.message || 'Failed to load employee details');
     } finally {
@@ -47,7 +59,8 @@ export default function EmployeeDetail({
     setGenerating(true);
     setError(null);
     try {
-      await generateEmployeeSalaryPeriods(employeeId, selectedYear);
+      const cleanId = (typeof employeeId === 'object' && employeeId !== null) ? (employeeId.id || employeeId.employeeId) : employeeId;
+      await generateEmployeeSalaryPeriods(cleanId, selectedYear);
       fetchEmployeeData();
     } catch (err) {
       setError(err.message || 'Failed to generate salary periods');
@@ -69,10 +82,24 @@ export default function EmployeeDetail({
     );
   }
 
+  if (error && !employee) {
+    return (
+      <div className="space-y-4">
+        <button onClick={onBack} className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink font-semibold">
+          <ArrowLeft className="w-4 h-4" /> Back to Employees
+        </button>
+        <div className="p-8 text-center bg-surface rounded-erp border border-red-200 text-xs text-red-600">
+          <p className="font-bold text-sm mb-1">Failed to load employee details</p>
+          <p className="text-ink-muted font-mono mt-1">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!employee) {
     return (
       <div className="space-y-4">
-        <button onClick={onBack} className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink">
+        <button onClick={onBack} className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink font-semibold">
           <ArrowLeft className="w-4 h-4" /> Back to Employees
         </button>
         <div className="p-8 text-center text-ink-muted bg-surface rounded-erp border border-erp-border text-xs">

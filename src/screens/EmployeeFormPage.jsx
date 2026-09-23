@@ -17,6 +17,7 @@ export default function EmployeeFormPage({
     phone: employee?.phone || '',
     designation: employee?.designation || '',
     monthlySalary: employee?.monthlySalary || '',
+    salaryDueDay: employee?.salaryDueDay || 15,
     joiningDate: employee?.joiningDate ? employee.joiningDate.split('T')[0] : new Date().toISOString().split('T')[0],
     status: employee?.status || 'active'
   });
@@ -36,6 +37,8 @@ export default function EmployeeFormPage({
       return;
     }
 
+    const dueDay = Math.min(31, Math.max(1, parseInt(formData.salaryDueDay, 10) || 15));
+
     setLoading(true);
     setError(null);
 
@@ -47,6 +50,7 @@ export default function EmployeeFormPage({
           phone: formData.phone,
           designation: formData.designation,
           monthlySalary: sal,
+          salaryDueDay: dueDay,
           joiningDate: formData.joiningDate,
           status: formData.status
         });
@@ -57,6 +61,7 @@ export default function EmployeeFormPage({
           phone: formData.phone,
           designation: formData.designation,
           monthlySalary: sal,
+          salaryDueDay: dueDay,
           joiningDate: formData.joiningDate
         });
       }
@@ -194,6 +199,27 @@ export default function EmployeeFormPage({
                 className="w-full pl-9 pr-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
               />
             </div>
+          </div>
+
+          {/* Salary Disbursement Date (Due Day of Month) */}
+          <div>
+            <label className="block text-xs font-semibold text-ink mb-1">
+              Monthly Salary Disbursement Day (1 - 31)
+            </label>
+            <div className="relative">
+              <Calendar className="w-4 h-4 absolute left-3 top-2.5 text-ink-light" />
+              <input
+                type="number"
+                min="1"
+                max="31"
+                required
+                value={formData.salaryDueDay}
+                onChange={(e) => setFormData({ ...formData, salaryDueDay: e.target.value })}
+                placeholder="e.g. 15 (15th of every month)"
+                className="w-full pl-9 pr-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
+              />
+            </div>
+            <p className="text-[11px] text-ink-muted mt-1">Day of the month when salary becomes due (default 15th).</p>
           </div>
 
           {/* Status */}
