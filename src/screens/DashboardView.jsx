@@ -94,57 +94,98 @@ export default function DashboardView({
         )}
       </div>
 
-      {/* 2. PRIMARY FINANCIAL KPI CARDS GRID */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Active Sites */}
-        <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
-              Active Sites
-            </span>
-            <Building2 className="w-4 h-4 text-ink-muted" />
+      {/* 2. FINANCIAL KPI CARDS GRID */}
+      <div className="space-y-4">
+        {/* Section 2A: COSTS / OUTGOING (PROJECT SITES & KHATAS) */}
+        <div>
+          <div className="text-[10px] font-bold tracking-wider uppercase text-red-800 mb-2 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-red-600 inline-block"></span>
+            Costs / Outgoing (Project Sites & Khatas)
           </div>
-          <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
-            {activeSites.length}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
+                  Active Project Sites
+                </span>
+                <Building2 className="w-4 h-4 text-ink-muted" />
+              </div>
+              <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
+                {activeSites.length}
+              </div>
+            </div>
+
+            <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
+                  Total Project Cost
+                </span>
+                <TrendingUp className="w-4 h-4 text-ink-muted" />
+              </div>
+              <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
+                Rs. {fmt(totalCost)}
+              </div>
+            </div>
+
+            <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
+                  Total Project Paid
+                </span>
+                <Banknote className="w-4 h-4 text-ink-muted" />
+              </div>
+              <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
+                Rs. {fmt(totalPaid)}
+              </div>
+            </div>
+
+            <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
+                  Pending Site Clearance
+                </span>
+                <Layers className="w-4 h-4 text-ink-muted" />
+              </div>
+              <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
+                Rs. {fmt(pendingPayment)}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Card 2: Total Cost */}
-        <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
-              Total Cost
-            </span>
-            <TrendingUp className="w-4 h-4 text-ink-muted" />
+        {/* Section 2B: EARNINGS / INCOMING (SERVICES & SUPPLY) */}
+        <div>
+          <div className="text-[10px] font-bold tracking-wider uppercase text-emerald-800 mb-2 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-600 inline-block"></span>
+            Earnings / Incoming (Services & Supply)
           </div>
-          <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
-            Rs. {fmt(totalCost)}
-          </div>
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-emerald-50/30 p-4 rounded-erp border border-emerald-100 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-semibold uppercase text-emerald-800 tracking-wider">
+                Total Billed Revenue
+              </span>
+              <div className="text-[22px] font-bold text-emerald-900 tabular-nums tracking-tight mt-2">
+                Rs. {fmt(summaryMetrics?.totalSupplyBilled ?? 0)}
+              </div>
+            </div>
 
-        {/* Card 3: Paid Amount */}
-        <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
-              Paid Amount
-            </span>
-            <Banknote className="w-4 h-4 text-ink-muted" />
-          </div>
-          <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
-            Rs. {fmt(totalPaid)}
-          </div>
-        </div>
+            <div className="bg-emerald-50/60 p-4 rounded-erp border border-emerald-200 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-semibold uppercase text-emerald-800 tracking-wider">
+                Total Receipts Received
+              </span>
+              <div className="text-[22px] font-bold text-emerald-700 tabular-nums tracking-tight mt-2">
+                Rs. {fmt(summaryMetrics?.totalSupplyReceived ?? 0)}
+              </div>
+            </div>
 
-        {/* Card 4: Pending Payment */}
-        <div className="bg-surface p-4 rounded-erp border border-erp-border/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase text-ink-light tracking-wider">
-              Pending Payment
-            </span>
-            <Layers className="w-4 h-4 text-ink-muted" />
-          </div>
-          <div className="text-[24px] font-semibold text-ink tabular-nums tracking-tight mt-2">
-            Rs. {fmt(pendingPayment)}
+            <div className="bg-amber-50/50 p-4 rounded-erp border border-amber-200 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-semibold uppercase text-amber-800 tracking-wider">
+                Pending Receipt Receivable
+              </span>
+              <div className="text-[22px] font-bold text-amber-800 tabular-nums tracking-tight mt-2">
+                Rs. {fmt(summaryMetrics?.totalPendingReceipt ?? 0)}
+              </div>
+            </div>
           </div>
         </div>
       </div>

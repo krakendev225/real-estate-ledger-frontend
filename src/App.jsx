@@ -25,6 +25,8 @@ import PropertyFormPage from './screens/PropertyFormPage';
 import BanksView from './screens/BanksView';
 import BankFormPage from './screens/BankFormPage';
 
+import ServicesSupplyView from './screens/ServicesSupplyView';
+
 import DocumentsView from './screens/DocumentsView';
 import DocumentUploadPage from './screens/DocumentUploadPage';
 
@@ -616,6 +618,14 @@ export default function App() {
                       currentUser={currentUser}
                     />
                   )
+                )}
+
+                {/* DOMAIN: SERVICES & SUPPLY */}
+                {currentTab === 'services-supply' && (
+                  <ServicesSupplyView
+                    lang={lang}
+                    currentUser={currentUser}
+                  />
                 )}
 
                 {/* DOMAIN 3: PROPERTIES */}

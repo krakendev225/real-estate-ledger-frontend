@@ -2,6 +2,7 @@ import React from 'react';
 import {
   LayoutDashboard,
   Building2,
+  Truck,
   Building,
   Users,
   UserCheck,
@@ -34,10 +35,11 @@ export default function Sidebar({
   const isUrdu = lang === 'ur';
   const isAdmin = currentUser?.role === 'admin';
 
-  // Navigation Items (9 Core Business Domains)
+  // Navigation Items (10 Core Business Domains)
   const navItems = [
     { id: 'dashboard', label: t.navDashboard || "Dashboard", icon: LayoutDashboard },
-    { id: 'sites', label: t.navSites || "Sites", icon: Building2 },
+    { id: 'sites', label: isUrdu ? "پروجیکٹ سائٹس" : "Project Sites", icon: Building2 },
+    { id: 'services-supply', label: isUrdu ? "سروسز اینڈ سپلائی" : "Services & Supply", icon: Truck },
     { id: 'properties', label: t.navProperties || "Properties", icon: Building },
     { id: 'suppliers', label: t.navSuppliers || "Suppliers", icon: Users },
     { id: 'employees', label: t.navEmployees || "Employees", icon: UserCheck },

@@ -459,3 +459,79 @@ export async function deleteSiteDocument(id, siteId = 'any') {
   });
 }
 
+/**
+ * BANK LEDGER API
+ */
+export async function getBankLedger(bankId) {
+  return fetchJson(`${API_BASE}/banks/${bankId}/ledger`);
+}
+
+export async function setBankOpeningBalance(bankId, amount, date) {
+  return fetchJson(`${API_BASE}/banks/${bankId}/opening-balance`, {
+    method: 'POST',
+    body: JSON.stringify({ amount, date })
+  });
+}
+
+export async function addBankManualEntry(bankId, entryData) {
+  return fetchJson(`${API_BASE}/banks/${bankId}/manual-entry`, {
+    method: 'POST',
+    body: JSON.stringify(entryData)
+  });
+}
+
+/**
+ * SERVICES & SUPPLY API
+ */
+export async function listSupplyProjects() {
+  return fetchJson(`${API_BASE}/supply-projects`);
+}
+
+export async function getSupplyProject(id) {
+  return fetchJson(`${API_BASE}/supply-projects/${id}`);
+}
+
+export async function createSupplyProject(projectData) {
+  return fetchJson(`${API_BASE}/supply-projects`, {
+    method: 'POST',
+    body: JSON.stringify(projectData)
+  });
+}
+
+export async function updateSupplyProject(id, updates) {
+  return fetchJson(`${API_BASE}/supply-projects/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
+export async function deactivateSupplyProject(id) {
+  return fetchJson(`${API_BASE}/supply-projects/${id}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function addSupplyItem(projectId, itemData) {
+  return fetchJson(`${API_BASE}/supply-projects/${projectId}/items`, {
+    method: 'POST',
+    body: JSON.stringify(itemData)
+  });
+}
+
+export async function deleteSupplyItem(projectId, itemId) {
+  return fetchJson(`${API_BASE}/supply-projects/${projectId}/items/${itemId}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function recordSupplyReceipt(receiptData) {
+  return fetchJson(`${API_BASE}/payments`, {
+    method: 'POST',
+    body: JSON.stringify({
+      ...receiptData,
+      paymentContext: 'supply_receipt'
+    })
+  });
+}
+
+
