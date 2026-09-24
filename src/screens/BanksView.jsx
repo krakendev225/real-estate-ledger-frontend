@@ -579,21 +579,30 @@ export default function BanksView({
         </div>
       )}
 
-      {/* SUB-MODAL: MANUAL BANK LEDGER ENTRY */}
+      {/* FULL SCREEN PAGE: MANUAL BANK LEDGER ENTRY */}
       {isManualModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-surface w-full max-w-lg rounded-erp border border-erp-border p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-erp-border pb-3">
-              <h3 className="text-base font-bold text-ink">
-                Add Manual Bank Entry ({manualType === 'incoming' ? 'Incoming Funds' : 'Outgoing Funds'})
-              </h3>
-              <button onClick={() => setIsManualModalOpen(false)} className="text-ink-muted hover:text-ink">
-                <X className="w-5 h-5" />
-              </button>
+        <div className="max-w-3xl mx-auto space-y-6 py-2">
+          <div className="flex items-center gap-3 border-b border-erp-border pb-4">
+            <button
+              onClick={() => setIsManualModalOpen(false)}
+              className="p-2 hover:bg-concrete rounded-md transition-colors text-ink-muted hover:text-ink"
+              title="Back"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div>
+              <h1 className="text-xl font-bold text-ink">
+                Record Manual Bank Entry ({manualType === 'incoming' ? 'Incoming Deposit' : 'Outgoing Withdrawal'})
+              </h1>
+              <p className="text-xs text-ink-muted mt-0.5">
+                {activeLedger?.bank ? `${activeLedger.bank.bankName} - ${activeLedger.bank.accountTitle} (${activeLedger.bank.accountNumber})` : 'Direct bank ledger modification'}
+              </p>
             </div>
+          </div>
 
-            <form onSubmit={handleAddManualEntry} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+          <form onSubmit={handleAddManualEntry} className="bg-surface rounded-erp border border-erp-border p-6 shadow-erp space-y-5">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">Party / Recipient Name *</label>
                   <input
@@ -602,7 +611,7 @@ export default function BanksView({
                     value={manualParty}
                     onChange={(e) => setManualParty(e.target.value)}
                     placeholder="e.g. XYZ Traders"
-                    className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
+                    className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
                   />
                 </div>
 
@@ -616,7 +625,7 @@ export default function BanksView({
                     value={manualAmount}
                     onChange={(e) => setManualAmount(e.target.value)}
                     placeholder="e.g. 50000"
-                    className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-bold text-ink"
+                    className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs font-bold text-ink focus:outline-none focus:border-registry"
                   />
                 </div>
               </div>
@@ -628,20 +637,20 @@ export default function BanksView({
                   required
                   value={manualParticulars}
                   onChange={(e) => setManualParticulars(e.target.value)}
-                  placeholder="e.g. External deposit not managed in system"
-                  className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
+                  placeholder="e.g. External deposit or direct bank adjustment"
+                  className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Date *</label>
+                  <label className="block text-xs font-semibold text-ink mb-1">Transaction Date *</label>
                   <input
                     type="date"
                     required
                     value={manualDate}
                     onChange={(e) => setManualDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
+                    className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
                   />
                 </div>
 
@@ -652,31 +661,32 @@ export default function BanksView({
                     value={manualRef}
                     onChange={(e) => setManualRef(e.target.value)}
                     placeholder="e.g. SLIP-8841"
-                    className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
+                    className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
                   />
                 </div>
               </div>
+            </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-erp-border">
-                <button
-                  type="button"
-                  onClick={() => setIsManualModalOpen(false)}
-                  className="px-4 py-2 bg-surface border border-erp-border text-ink text-xs font-bold rounded"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className={`px-4 py-2 text-white text-xs font-bold rounded ${
-                    manualType === 'incoming' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
-                  }`}
-                >
-                  {submitting ? 'Saving...' : `Save Manual ${manualType === 'incoming' ? 'Addition' : 'Deduction'}`}
-                </button>
-              </div>
-            </form>
-          </div>
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-erp-border">
+              <button
+                type="button"
+                onClick={() => setIsManualModalOpen(false)}
+                className="px-4 py-2 bg-workspace border border-erp-border text-ink rounded-md font-semibold text-xs hover:bg-concrete transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className={`flex items-center gap-1.5 px-5 py-2 text-white rounded-md font-bold text-xs transition-colors shadow-xs ${
+                  manualType === 'incoming' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
+                }`}
+              >
+                <Check className="w-4 h-4" />
+                <span>{submitting ? 'Saving...' : `Save Manual ${manualType === 'incoming' ? 'Deposit' : 'Deduction'}`}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

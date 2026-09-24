@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Check, Landmark, Banknote, FileCheck, AlertCircle, ListChecks, CheckSquare, Square } from 'lucide-react';
-import { createPayment, listSuppliers, listSites, listEmployees, listBanks, getSupplierOutstandingBills } from '../data/db';
+import { ArrowLeft, Check, Landmark, Banknote, FileCheck, AlertCircle, ListChecks, CheckSquare, Square, Package } from 'lucide-react';
+import { createPayment, listSuppliers, listSites, listEmployees, listBanks, listSupplyProjects, getSupplierOutstandingBills } from '../data/db';
 
 export default function PaymentFormPage({
   initialSupplierId = null,
   initialSiteId = null,
   initialEmployeeId = null,
   initialExpenseId = null,
+  initialSupplyProjectId = null,
   initialPaymentContext = null,
   initialAmount = null,
   onBack,
@@ -15,11 +16,12 @@ export default function PaymentFormPage({
 }) {
   const isUrdu = lang === 'ur';
 
-  const [paymentContext, setPaymentContext] = useState(initialPaymentContext || (initialEmployeeId ? 'employee_salary' : 'supplier_payment'));
+  const [paymentContext, setPaymentContext] = useState(initialPaymentContext || (initialEmployeeId ? 'employee_salary' : initialSupplyProjectId ? 'supply_receipt' : 'supplier_payment'));
   const [supplierId, setSupplierId] = useState(initialSupplierId || '');
   const [siteId, setSiteId] = useState(initialSiteId || '');
   const [employeeId, setEmployeeId] = useState(initialEmployeeId || '');
   const [expenseId, setExpenseId] = useState(initialExpenseId || '');
+  const [supplyProjectId, setSupplyProjectId] = useState(initialSupplyProjectId || '');
   const [bankAccountId, setBankAccountId] = useState('');
   const [directAmount, setDirectAmount] = useState(initialAmount ? String(initialAmount) : '');
 
@@ -32,6 +34,7 @@ export default function PaymentFormPage({
   const [sites, setSites] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [bankAccounts, setBankAccounts] = useState([]);
+  const [supplyProjects, setSupplyProjects] = useState([]);
 
   // Supplier outstanding bills state
   const [outstandingBills, setOutstandingBills] = useState([]);
@@ -44,15 +47,17 @@ export default function PaymentFormPage({
   useEffect(() => {
     async function loadData() {
       try {
-        const [supData, siteData, empData, bankData] = await Promise.all([
+        const [supData, siteData, empData, bankData, supplyProjData] = await Promise.all([
           listSuppliers(),
           listSites(),
           listEmployees(),
-          listBanks()
+          listBanks(),
+          listSupplyProjects()
         ]);
         setSuppliers(supData || []);
         setSites(siteData || []);
         setEmployees(empData || []);
+        setSupplyProjects(supplyProjData || []);
 
         const activeBanks = (bankData || []).filter(b => b.status === 'active');
         setBankAccounts(activeBanks);
@@ -62,12 +67,15 @@ export default function PaymentFormPage({
 
         if (initialSupplierId && !supplierId) setSupplierId(initialSupplierId);
         else if (supData && supData.length > 0 && !supplierId) setSupplierId(supData[0].id);
+
+        if (initialSupplyProjectId && !supplyProjectId) setSupplyProjectId(initialSupplyProjectId);
+        else if (supplyProjData && supplyProjData.length > 0 && !supplyProjectId) setSupplyProjectId(supplyProjData[0].id);
       } catch (err) {
         setError('Failed to load selection options');
       }
     }
     loadData();
-  }, [initialSupplierId]);
+  }, [initialSupplierId, initialSupplyProjectId]);
 
   // Load outstanding bills for supplier clearance
   useEffect(() => {
@@ -98,11 +106,12 @@ export default function PaymentFormPage({
   }, [supplierId, paymentContext]);
 
   const selectedBills = outstandingBills.filter(b => selectedBillIds.includes(b.expenseId));
+  const selectedSupplyProject = supplyProjects.find(sp => sp.id === supplyProjectId);
 
   let calculatedAmount = 0;
   let allocList = [];
 
-  if (paymentContext === 'employee_salary' || paymentContext === 'site_clearance') {
+  if (paymentContext === 'employee_salary' || paymentContext === 'site_clearance' || paymentContext === 'supply_receipt') {
     calculatedAmount = parseFloat(directAmount) || 0;
   } else if (selectedBills.length > 0) {
     calculatedAmount = selectedBills.reduce((sum, b) => sum + b.remainingAmount, 0);
@@ -158,6 +167,18 @@ export default function PaymentFormPage({
           return;
         }
         payload.employeeId = employeeId;
+      } else if (paymentContext === 'supply_receipt') {
+        if (!supplyProjectId) {
+          setError('Please select a Services & Supply project');
+          setLoading(false);
+          return;
+        }
+        payload.supplyProjectId = supplyProjectId;
+        payload.supplierId = null;
+        payload.siteId = null;
+        payload.employeeId = null;
+        payload.expenseId = null;
+        payload.allocations = [];
       } else if (paymentContext === 'site_clearance') {
         payload.supplierId = null;
         payload.siteId = siteId || initialSiteId;
@@ -197,10 +218,10 @@ export default function PaymentFormPage({
         </button>
         <div>
           <h1 className={`text-xl font-bold text-ink ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
-            {isUrdu ? "ادائیگی کا اندراج کریں" : "Record Payment Disbursement"}
+            {isUrdu ? "ادائیگی / وصولی کا اندراج کریں" : "Record Payment / Receipt"}
           </h1>
           <p className="text-xs text-ink-muted mt-0.5">
-            {isUrdu ? "سپلائر، ملازم تنخواہ یا سائٹ خرچہ کے لیے ادائیگی" : "Official disbursement record linked to company bank account or cash ledger"}
+            {isUrdu ? "سپلائر، ملازم تنخواہ، سپلائی و سروسز وصولی يا سائٹ خرچہ کے لیے ادائیگی" : "Official payment record linked to company bank account or cash ledger"}
           </p>
         </div>
       </div>
@@ -225,9 +246,10 @@ export default function PaymentFormPage({
               onChange={(e) => setPaymentContext(e.target.value)}
               className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry font-bold"
             >
-              <option value="supplier_payment">Supplier Credit Clearance</option>
-              <option value="employee_salary">Employee Monthly Salary</option>
-              <option value="site_clearance">Site Direct Expense Settlement</option>
+              <option value="supplier_payment">Supplier Credit Clearance (Outgoing)</option>
+              <option value="employee_salary">Employee Monthly Salary (Outgoing)</option>
+              <option value="site_clearance">Site Direct Expense Settlement (Outgoing)</option>
+              <option value="supply_receipt">Services & Supply Receipt (Incoming)</option>
             </select>
           </div>
 
@@ -276,6 +298,56 @@ export default function PaymentFormPage({
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+
+          {/* Supply Project Selector */}
+          {paymentContext === 'supply_receipt' && (
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="supplyProjectId" className="block text-xs font-semibold text-ink mb-1">
+                  Services & Supply Project <span className="text-red-500">*</span>
+                </label>
+                <select
+                  id="supplyProjectId"
+                  name="supplyProjectId"
+                  required
+                  value={supplyProjectId}
+                  onChange={(e) => {
+                    const spId = e.target.value;
+                    setSupplyProjectId(spId);
+                    const sp = supplyProjects.find(p => p.id === spId);
+                    if (sp && sp.pendingReceipt !== undefined) {
+                      setDirectAmount(String(sp.pendingReceipt));
+                    }
+                  }}
+                  className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry font-bold"
+                >
+                  <option value="">-- Select Supply Project --</option>
+                  {supplyProjects.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name} (Pending: Rs. {Number(sp.pendingReceipt || 0).toLocaleString()})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedSupplyProject && (
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-md text-xs space-y-1.5">
+                  <div className="flex justify-between font-semibold text-emerald-900">
+                    <span>Total Project Value Billed:</span>
+                    <span>Rs. {Number(selectedSupplyProject.totalBilled || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-emerald-800">
+                    <span>Total Previously Received:</span>
+                    <span>Rs. {Number(selectedSupplyProject.totalReceived || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-emerald-950 pt-1.5 border-t border-emerald-200">
+                    <span>Pending Receivable Balance:</span>
+                    <span className="font-mono">Rs. {Number(selectedSupplyProject.pendingReceipt || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

@@ -278,6 +278,7 @@ export default function App() {
     let sId = null;
     let empId = null;
     let expId = null;
+    let supProjId = null;
     let ctx = null;
     let amt = null;
 
@@ -288,6 +289,7 @@ export default function App() {
       sId = opts.siteId || null;
       empId = opts.employeeId || null;
       expId = opts.expenseId || null;
+      supProjId = opts.supplyProjectId || null;
       ctx = opts.paymentContext || null;
       amt = opts.amount || null;
     }
@@ -297,6 +299,7 @@ export default function App() {
       siteId: sId || selectedSiteId || null,
       employeeId: empId,
       expenseId: expId,
+      supplyProjectId: supProjId,
       paymentContext: ctx,
       amount: amt
     });
@@ -514,6 +517,7 @@ export default function App() {
                 initialSiteId={paymentPagePrefills.siteId}
                 initialEmployeeId={paymentPagePrefills.employeeId}
                 initialExpenseId={paymentPagePrefills.expenseId}
+                initialSupplyProjectId={paymentPagePrefills.supplyProjectId}
                 initialPaymentContext={paymentPagePrefills.paymentContext}
                 initialAmount={paymentPagePrefills.amount}
                 onBack={() => setIsPaymentPageActive(false)}
@@ -623,6 +627,7 @@ export default function App() {
                 {/* DOMAIN: SERVICES & SUPPLY */}
                 {currentTab === 'services-supply' && (
                   <ServicesSupplyView
+                    onOpenPayment={handleOpenPayment}
                     lang={lang}
                     currentUser={currentUser}
                   />

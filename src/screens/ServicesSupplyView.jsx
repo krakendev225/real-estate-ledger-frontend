@@ -11,6 +11,7 @@ import {
 } from '../data/db';
 
 export default function ServicesSupplyView({
+  onOpenPayment,
   lang = 'en',
   currentUser
 }) {
@@ -46,14 +47,6 @@ export default function ServicesSupplyView({
   const [itemRate, setItemRate] = useState('');
   const [itemAmount, setItemAmount] = useState('');
   const [itemRemarks, setItemRemarks] = useState('');
-
-  const [isRecordReceiptModalOpen, setIsRecordReceiptModalOpen] = useState(false);
-  const [receiptDate, setReceiptDate] = useState(new Date().toISOString().split('T')[0]);
-  const [receiptAmount, setReceiptAmount] = useState('');
-  const [receiptMethod, setReceiptMethod] = useState('bank'); // 'cash' | 'bank' | 'cheque'
-  const [receiptBankId, setReceiptBankId] = useState('');
-  const [receiptRef, setReceiptRef] = useState('');
-  const [receiptRemarks, setReceiptRemarks] = useState('');
 
   const [banksList, setBanksList] = useState([]);
   const [submitting, setSubmitting] = useState(false);
@@ -178,44 +171,6 @@ export default function ServicesSupplyView({
       fetchProjects();
     } catch (err) {
       alert(err.message || 'Failed to delete item');
-    }
-  };
-
-  const handleRecordReceipt = async (e) => {
-    e.preventDefault();
-    const amt = Number(receiptAmount);
-    if (!amt || amt <= 0) {
-      alert('Please enter a valid receipt amount greater than zero.');
-      return;
-    }
-    if (receiptMethod === 'bank' && !receiptBankId) {
-      alert('Please explicitly select a valid bank account.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await recordSupplyReceipt({
-        supplyProjectId: selectedProjectId,
-        amount: amt,
-        paymentMethod: receiptMethod,
-        bankAccountId: (receiptMethod === 'bank' || (receiptMethod === 'cheque' && receiptBankId)) ? receiptBankId : null,
-        date: receiptDate,
-        referenceNo: receiptRef.trim(),
-        remarks: receiptRemarks.trim()
-      });
-      setIsRecordReceiptModalOpen(false);
-      setReceiptAmount('');
-      setReceiptRef('');
-      setReceiptRemarks('');
-
-      const updated = await getSupplyProject(selectedProjectId);
-      setActiveProject(updated);
-      fetchProjects();
-    } catch (err) {
-      alert(err.message || 'Failed to record supply receipt');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -419,7 +374,7 @@ export default function ServicesSupplyView({
                         + Add Billing Item
                       </button>
                       <button
-                        onClick={() => setIsRecordReceiptModalOpen(true)}
+                        onClick={() => onOpenPayment && onOpenPayment({ supplyProjectId: activeProject.id, paymentContext: 'supply_receipt', amount: activeProject.pendingReceipt })}
                         className="px-3 py-1.5 bg-emerald-600 text-white rounded text-xs font-bold hover:bg-emerald-700 transition-colors shadow-xs"
                       >
                         + Record Receipt
@@ -799,125 +754,6 @@ export default function ServicesSupplyView({
                   className="px-4 py-2 bg-registry hover:bg-registry-hover text-white text-xs font-bold rounded"
                 >
                   {submitting ? 'Adding...' : 'Add Billing Item'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: RECORD SUPPLY RECEIPT */}
-      {isRecordReceiptModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-surface w-full max-w-md rounded-erp border border-erp-border p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-erp-border pb-3">
-              <h3 className="text-base font-bold text-ink">Record Payment Receipt</h3>
-              <button onClick={() => setIsRecordReceiptModalOpen(false)} className="text-ink-muted hover:text-ink">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded text-xs text-amber-900 font-semibold flex justify-between">
-              <span>Pending Receivable:</span>
-              <span className="font-mono font-bold">Rs. {Number(activeProject?.pendingReceipt || 0).toLocaleString()}</span>
-            </div>
-
-            <form onSubmit={handleRecordReceipt} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Receipt Amount (PKR) *</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  max={activeProject?.pendingReceipt}
-                  required
-                  value={receiptAmount}
-                  onChange={(e) => setReceiptAmount(e.target.value)}
-                  placeholder="e.g. 50000"
-                  className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-bold text-ink"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Payment Method *</label>
-                <select
-                  value={receiptMethod}
-                  onChange={(e) => setReceiptMethod(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-bold text-ink"
-                >
-                  <option value="bank">Bank Deposit / Transfer</option>
-                  <option value="cash">Cash Collection</option>
-                  <option value="cheque">Cheque</option>
-                </select>
-              </div>
-
-              {(receiptMethod === 'bank' || receiptMethod === 'cheque') && (
-                <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Select Bank Account *</label>
-                  <select
-                    required
-                    value={receiptBankId}
-                    onChange={(e) => setReceiptBankId(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-bold text-ink"
-                  >
-                    <option value="">-- Choose Target Bank Account --</option>
-                    {banksList.filter(b => b.status === 'active').map(b => (
-                      <option key={b.id} value={b.id}>
-                        {b.bankName} - {b.accountTitle} ({b.accountNumber})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={receiptDate}
-                    onChange={(e) => setReceiptDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">Reference No / Slip #</label>
-                  <input
-                    type="text"
-                    value={receiptRef}
-                    onChange={(e) => setReceiptRef(e.target.value)}
-                    placeholder="e.g. REC-8821"
-                    className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Remarks / Notes</label>
-                <input
-                  type="text"
-                  value={receiptRemarks}
-                  onChange={(e) => setReceiptRemarks(e.target.value)}
-                  placeholder="Optional notes..."
-                  className="w-full px-3 py-2 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-erp-border">
-                <button
-                  type="button"
-                  onClick={() => setIsRecordReceiptModalOpen(false)}
-                  className="px-4 py-2 bg-surface border border-erp-border text-ink text-xs font-bold rounded"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded"
-                >
-                  {submitting ? 'Recording...' : 'Record Receipt'}
                 </button>
               </div>
             </form>
