@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Landmark, CreditCard, ArrowUpRight, ArrowDownRight, Edit, Power, Lock, AlertCircle, X, Check, Calendar } from 'lucide-react';
+import { Search, Plus, Landmark, CreditCard, ArrowUpRight, ArrowDownRight, ArrowLeft, Edit, Power, Lock, AlertCircle, X, Check, Calendar } from 'lucide-react';
 import { listBanks, deactivateBank, updateBank, getBankLedger, setBankOpeningBalance, addBankManualEntry } from '../data/db';
 
 export default function BanksView({
