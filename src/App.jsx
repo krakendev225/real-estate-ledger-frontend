@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Menu } from 'lucide-react';
 import Sidebar from './components/Sidebar';
-import Navbar from './components/Navbar';
 import LoginScreen from './components/LoginScreen';
 import UserManagementModal from './components/UserManagementModal';
 import VoucherModal from './components/VoucherModal';
@@ -478,25 +478,17 @@ export default function App() {
       )}
 
       {/* Main Content Workspace Column */}
-      <div className="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
-        {/* Top Header */}
-        <Navbar
-          currentTab={currentTab}
-          setCurrentTab={handleTabChange}
-          breadcrumbs={getBreadcrumbs()}
-          onNavigateBreadcrumb={handleNavigateBreadcrumb}
-          lang={lang}
-          setLang={setLang}
-          onOpenNewExpense={() => handleOpenNewExpense()}
-          onOpenPayment={() => handleOpenPayment()}
-          currentUser={currentUser}
-          onLogout={handleLogout}
-          onOpenUserManagement={() => setIsUserManagementModalOpen(true)}
-          isSidebarCollapsed={isSidebarCollapsed}
-          setIsSidebarCollapsed={setIsSidebarCollapsed}
-          isMobileMenuOpen={isMobileMenuOpen}
-          setIsMobileMenuOpen={setIsMobileMenuOpen}
-        />
+      <div className="flex-1 flex flex-col h-screen min-w-0 overflow-hidden relative">
+        {/* Mobile Menu Toggle Button (Mobile Only) */}
+        {!isMobileMenuOpen && (
+          <button
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="md:hidden fixed top-3 left-3 z-40 p-2 bg-sidebar text-white rounded-md shadow-md hover:bg-sidebar-hover transition-colors"
+            title="Toggle Navigation Menu"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
 
         {/* Scrollable Main Workspace Container */}
         <div className="flex-1 overflow-y-auto min-h-0 flex flex-col">
