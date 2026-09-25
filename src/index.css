@@ -96,9 +96,27 @@
     page-break-after: always;
   }
 
+  .report-page {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+
   @page {
-    size: auto;
-    margin: 10mm;
+    size: A4 portrait;
+    margin: 12mm 15mm;
   }
 }
 

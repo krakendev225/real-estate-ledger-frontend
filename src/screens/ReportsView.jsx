@@ -1,246 +1,432 @@
-import React, { useState } from 'react';
-import { Printer, Building2, BookOpen, Layers } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Printer, RefreshCw, Filter, FileText } from 'lucide-react';
 import { translations } from '../i18n/translations';
+import {
+  listSites,
+  listSuppliers,
+  listEmployees,
+  listProperties,
+  listBanks,
+  listSupplyProjects,
+  getProjectSitesReport,
+  getSupplyServicesReport,
+  getPropertyReport,
+  getEmployeePayrollReport,
+  getSupplierLedgerReport,
+  getPaymentsReport,
+  getBankLedgerReport,
+  getFinancialSummaryReport
+} from '../data/db';
+
+import ProjectSiteReport from '../components/reports/ProjectSiteReport';
+import SupplyServicesReport from '../components/reports/SupplyServicesReport';
+import PropertyReport from '../components/reports/PropertyReport';
+import EmployeePayrollReport from '../components/reports/EmployeePayrollReport';
+import SupplierLedgerReport from '../components/reports/SupplierLedgerReport';
+import PaymentsReport from '../components/reports/PaymentsReport';
+import BankLedgerReport from '../components/reports/BankLedgerReport';
+import FinancialSummaryReport from '../components/reports/FinancialSummaryReport';
 
 export default function ReportsView({
-  sites = [],
-  accounts = [],
-  onOpenSiteDetail,
-  onOpenKhataDetail,
+  sites: propSites = [],
+  accounts: propAccounts = [],
+  currentUser,
   lang = 'en'
 }) {
   const t = translations[lang] || translations.en;
   const isUrdu = lang === 'ur';
 
-  // Generator 1: Site Report
-  const [selectedSiteId, setSelectedSiteId] = useState(sites[0] ? sites[0].id : '');
+  // Entity Option States
+  const [sites, setSites] = useState(propSites);
+  const [suppliers, setSuppliers] = useState(propAccounts);
+  const [employees, setEmployees] = useState([]);
+  const [properties, setProperties] = useState([]);
+  const [banks, setBanks] = useState([]);
+  const [supplyProjects, setSupplyProjects] = useState([]);
 
-  // Generator 2: Party Khata
-  const [selectedAccountId, setSelectedAccountId] = useState(accounts[0] ? accounts[0].id : '');
+  // 8 Report Categories
+  const categories = [
+    { id: 'project-sites', label: 'Project Sites' },
+    { id: 'supply-services', label: 'Supply and Services' },
+    { id: 'properties', label: 'Properties' },
+    { id: 'employees', label: 'Employees / Payroll' },
+    { id: 'suppliers', label: 'Suppliers' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'banks', label: 'Banks' },
+    { id: 'financial-summary', label: 'Financial Summary' }
+  ];
+
+  const [activeCategory, setActiveCategory] = useState('project-sites');
+
+  // Filter States
+  const [selectedSiteId, setSelectedSiteId] = useState('');
+  const [selectedSupplyProjectId, setSelectedSupplyProjectId] = useState('');
+  const [selectedPropertyId, setSelectedPropertyId] = useState('');
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
+  const [selectedSupplierId, setSelectedSupplierId] = useState('');
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState('');
+  const [paymentContextFilter, setPaymentContextFilter] = useState('All');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState('All');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
+  // Report Payload State
+  const [reportData, setReportData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Fetch Entity Lists on mount
+  useEffect(() => {
+    async function loadEntities() {
+      try {
+        const [stList, supList, empList, propList, bnkList, spList] = await Promise.all([
+          listSites().catch(() => propSites),
+          listSuppliers().catch(() => propAccounts),
+          listEmployees().catch(() => []),
+          listProperties().catch(() => []),
+          listBanks().catch(() => []),
+          listSupplyProjects().catch(() => [])
+        ]);
+
+        const finalSites = stList && stList.length > 0 ? stList : propSites;
+        const finalSuppliers = supList && supList.length > 0 ? supList : propAccounts;
+
+        setSites(finalSites);
+        setSuppliers(finalSuppliers);
+        setEmployees(empList || []);
+        setProperties(propList || []);
+        setBanks(bnkList || []);
+        setSupplyProjects(spList || []);
+
+        if (finalSites.length > 0) setSelectedSiteId(finalSites[0].id);
+        if (spList && spList.length > 0) setSelectedSupplyProjectId(spList[0].id);
+        if (propList && propList.length > 0) setSelectedPropertyId(propList[0].id);
+        if (empList && empList.length > 0) setSelectedEmployeeId(empList[0].id);
+        if (finalSuppliers.length > 0) setSelectedSupplierId(finalSuppliers[0].id);
+        if (bnkList && bnkList.length > 0) setSelectedBankAccountId(bnkList[0].id);
+      } catch (err) {
+        console.warn('Failed to load entity dropdown lists:', err);
+      }
+    }
+    loadEntities();
+  }, []);
+
+  // Fetch Report Data
+  const fetchReport = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      let data = null;
+      const params = { from: dateFrom, to: dateTo };
+
+      if (activeCategory === 'project-sites') {
+        data = await getProjectSitesReport({ ...params, siteId: selectedSiteId });
+      } else if (activeCategory === 'supply-services') {
+        data = await getSupplyServicesReport({ ...params, supplyProjectId: selectedSupplyProjectId });
+      } else if (activeCategory === 'properties') {
+        data = await getPropertyReport({ ...params, propertyId: selectedPropertyId });
+      } else if (activeCategory === 'employees') {
+        data = await getEmployeePayrollReport({ ...params, employeeId: selectedEmployeeId });
+      } else if (activeCategory === 'suppliers') {
+        data = await getSupplierLedgerReport({ ...params, supplierId: selectedSupplierId });
+      } else if (activeCategory === 'payments') {
+        data = await getPaymentsReport({
+          ...params,
+          paymentContext: paymentContextFilter,
+          paymentMethod: paymentMethodFilter
+        });
+      } else if (activeCategory === 'banks') {
+        data = await getBankLedgerReport({ ...params, bankAccountId: selectedBankAccountId });
+      } else if (activeCategory === 'financial-summary') {
+        data = await getFinancialSummaryReport(params);
+      }
+
+      setReportData(data);
+    } catch (err) {
+      console.error('Failed to load report:', err);
+      setError(err.message || 'Failed to load report data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReport();
+  }, [
+    activeCategory,
+    selectedSiteId,
+    selectedSupplyProjectId,
+    selectedPropertyId,
+    selectedEmployeeId,
+    selectedSupplierId,
+    selectedBankAccountId,
+    paymentContextFilter,
+    paymentMethodFilter,
+    dateFrom,
+    dateTo
+  ]);
 
   const handlePrint = () => {
     window.print();
   };
 
-  const totalSitesCost = sites.reduce((sum, s) => sum + Number(s.totalCost ?? s.totalSpent ?? 0), 0);
-  const totalSitesPaid = sites.reduce((sum, s) => sum + Number(s.paidAmount ?? s.totalPaid ?? 0), 0);
-  const totalSitesPending = sites.reduce((sum, s) => sum + Number(s.pendingPayment ?? s.totalBaqaya ?? s.payable ?? 0), 0);
+  const renderActiveReport = () => {
+    const dateRange = { from: dateFrom, to: dateTo };
+
+    switch (activeCategory) {
+      case 'project-sites':
+        return <ProjectSiteReport data={reportData} dateRange={dateRange} />;
+      case 'supply-services':
+        return <SupplyServicesReport data={reportData} dateRange={dateRange} />;
+      case 'properties':
+        return <PropertyReport data={reportData} dateRange={dateRange} />;
+      case 'employees':
+        return <EmployeePayrollReport data={reportData} dateRange={dateRange} />;
+      case 'suppliers':
+        return <SupplierLedgerReport data={reportData} dateRange={dateRange} />;
+      case 'payments':
+        return <PaymentsReport data={reportData} dateRange={dateRange} />;
+      case 'banks':
+        return <BankLedgerReport data={reportData} dateRange={dateRange} />;
+      case 'financial-summary':
+        return <FinancialSummaryReport data={reportData} dateRange={dateRange} currentUser={currentUser} />;
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="space-y-6">
-      {/* Printable Report Document View (Visible ONLY when printing) */}
-      <div className="print-only space-y-6">
-        <div className="text-center border-b-2 border-black pb-4">
-          <h1 className="text-2xl font-bold uppercase tracking-wider">Real Estate Business Management ERP</h1>
-          <h2 className="text-lg font-semibold mt-1">Executive Portfolio & Financial Summary Report</h2>
-          <p className="text-xs text-gray-600 mt-0.5">
-            Generated on: {new Date().toLocaleDateString('en-PK')} | Total Sites: {sites.length} | Total Khatas: {accounts.length}
-          </p>
+      {/* SCREEN CONTROLS (Hidden during print) */}
+      <div className="no-print space-y-5">
+        {/* Header Title Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-erp-border pb-4">
+          <div>
+            <h1 className={`text-xl sm:text-2xl font-bold text-ink tracking-tight ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
+              {t.reportsTitle || "Business Reports & Statements"}
+            </h1>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Generate, preview, and print official A4 financial & operational statements
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={fetchReport}
+              disabled={loading}
+              className="px-3 py-2 bg-workspace border border-erp-border text-ink hover:bg-concrete rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              title="Refresh Report Data"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+            <button
+              onClick={handlePrint}
+              disabled={loading || !reportData}
+              className="px-4 py-2 bg-registry text-white hover:bg-registry-hover rounded-md text-xs font-bold flex items-center gap-2 shadow-xs transition-colors"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Print / Export PDF</span>
+            </button>
+          </div>
         </div>
 
-        {/* Sites Overview Section */}
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-wide border-b border-gray-400 pb-1 mb-2">
-            1. Active Construction Sites Financial Summary
-          </h3>
-          <table className="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr className="border-b-2 border-black bg-gray-100">
-                <th className="py-2 px-2 font-bold">Site Name</th>
-                <th className="py-2 px-2 font-bold">Location</th>
-                <th className="py-2 px-2 font-bold">Status</th>
-                <th className="py-2 px-2 font-bold text-right">Total Cost</th>
-                <th className="py-2 px-2 font-bold text-right">Paid Amount</th>
-                <th className="py-2 px-2 font-bold text-right">Pending Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sites.map(s => (
-                <tr key={s.id} className="border-b border-gray-300">
-                  <td className="py-1.5 px-2 font-semibold">{s.name}</td>
-                  <td className="py-1.5 px-2 text-gray-600">{s.location || 'N/A'}</td>
-                  <td className="py-1.5 px-2 capitalize">{s.status || 'Active'}</td>
-                  <td className="py-1.5 px-2 text-right font-mono">Rs. {Number(s.totalCost ?? s.totalSpent ?? 0).toLocaleString()}</td>
-                  <td className="py-1.5 px-2 text-right font-mono">Rs. {Number(s.paidAmount ?? s.totalPaid ?? 0).toLocaleString()}</td>
-                  <td className="py-1.5 px-2 text-right font-mono font-bold">Rs. {Number(s.pendingPayment ?? s.totalBaqaya ?? s.payable ?? 0).toLocaleString()}</td>
-                </tr>
-              ))}
-              <tr className="border-t-2 border-black font-bold bg-gray-50">
-                <td colSpan={3} className="py-2 px-2 uppercase">Total Sites Balance</td>
-                <td className="py-2 px-2 text-right font-mono">Rs. {totalSitesCost.toLocaleString()}</td>
-                <td className="py-2 px-2 text-right font-mono">Rs. {totalSitesPaid.toLocaleString()}</td>
-                <td className="py-2 px-2 text-right font-mono">Rs. {totalSitesPending.toLocaleString()}</td>
-              </tr>
-            </tbody>
-          </table>
+        {/* 8 CATEGORY SELECTOR TAB BAR */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-erp-border scrollbar-none">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setActiveCategory(cat.id)}
+              className={`px-3.5 py-2 text-xs font-bold rounded-md whitespace-nowrap transition-colors flex items-center gap-1.5 border ${
+                activeCategory === cat.id
+                  ? 'bg-registry text-white border-registry shadow-xs'
+                  : 'bg-surface text-ink-muted border-erp-border hover:bg-concrete hover:text-ink'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>{cat.label}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Party Khatas Summary Section */}
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-wide border-b border-gray-400 pb-1 mb-2">
-            2. Supplier & Party Khata Summary
-          </h3>
-          <table className="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr className="border-b-2 border-black bg-gray-100">
-                <th className="py-2 px-2 font-bold">Party / Supplier Name</th>
-                <th className="py-2 px-2 font-bold">Category</th>
-                <th className="py-2 px-2 font-bold">Contact Person</th>
-                <th className="py-2 px-2 font-bold text-right">Current Ledger Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map(a => (
-                <tr key={a.id} className="border-b border-gray-300">
-                  <td className="py-1.5 px-2 font-semibold">{a.name}</td>
-                  <td className="py-1.5 px-2 text-gray-600">{a.category}</td>
-                  <td className="py-1.5 px-2 text-gray-600">{a.person || 'N/A'}</td>
-                  <td className="py-1.5 px-2 text-right font-mono font-bold">
-                    Rs. {Number(a.currentBalance ?? a.balance ?? 0).toLocaleString()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* DYNAMIC CONTEXTUAL FILTERS CARD */}
+        <div className="bg-surface rounded-erp border border-erp-border p-4 shadow-erp space-y-3">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider">
+            <Filter className="w-3.5 h-3.5 text-registry" />
+            <span>Report Parameters & Filters</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Entity Filter based on active category */}
+            {activeCategory === 'project-sites' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-muted mb-1">Select Project Site:</label>
+                <select
+                  value={selectedSiteId}
+                  onChange={(e) => setSelectedSiteId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                >
+                  {sites.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeCategory === 'supply-services' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-muted mb-1">Select Supply Project:</label>
+                <select
+                  value={selectedSupplyProjectId}
+                  onChange={(e) => setSelectedSupplyProjectId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                >
+                  {supplyProjects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeCategory === 'properties' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-muted mb-1">Select Property:</label>
+                <select
+                  value={selectedPropertyId}
+                  onChange={(e) => setSelectedPropertyId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                >
+                  {properties.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeCategory === 'employees' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-muted mb-1">Select Employee:</label>
+                <select
+                  value={selectedEmployeeId}
+                  onChange={(e) => setSelectedEmployeeId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                >
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>{emp.name} ({emp.role || 'Staff'})</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeCategory === 'suppliers' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-muted mb-1">Select Supplier:</label>
+                <select
+                  value={selectedSupplierId}
+                  onChange={(e) => setSelectedSupplierId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                >
+                  {suppliers.map((sup) => (
+                    <option key={sup.id} value={sup.id}>{sup.name} ({sup.category || 'Vendor'})</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeCategory === 'banks' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-muted mb-1">Select Bank Account:</label>
+                <select
+                  value={selectedBankAccountId}
+                  onChange={(e) => setSelectedBankAccountId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                >
+                  {banks.map((b) => (
+                    <option key={b.id} value={b.id}>{b.bankName} — {b.accountTitle}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeCategory === 'payments' && (
+              <>
+                <div>
+                  <label className="block text-[11px] font-semibold text-ink-muted mb-1">Payment Context:</label>
+                  <select
+                    value={paymentContextFilter}
+                    onChange={(e) => setPaymentContextFilter(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                  >
+                    <option value="All">All Contexts</option>
+                    <option value="site_clearance">Project Site Direct Clearance</option>
+                    <option value="supplier_payment">Supplier Payment</option>
+                    <option value="employee_salary">Employee Salary</option>
+                    <option value="supply_receipt">Supply and Services Receipt</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-ink-muted mb-1">Payment Method:</label>
+                  <select
+                    value={paymentMethodFilter}
+                    onChange={(e) => setPaymentMethodFilter(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                  >
+                    <option value="All">All Methods</option>
+                    <option value="cash">Cash</option>
+                    <option value="bank">Bank</option>
+                    <option value="cheque">Cheque</option>
+                  </select>
+                </div>
+              </>
+            )}
+
+            {/* Date From & Date To */}
+            <div>
+              <label className="block text-[11px] font-semibold text-ink-muted mb-1">Date From:</label>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-ink-muted mb-1">Date To:</label>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Screen UI Generator Cards (Hidden when printing) */}
-      <div className="no-print space-y-6">
-        {/* Header */}
-        <div className="border-b border-erp-border pb-4">
-          <h1 className={`text-xl sm:text-2xl font-bold text-ink tracking-tight ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
-            {t.reportsTitle}
-          </h1>
-          <p className="text-xs text-ink-muted mt-0.5">
-            {t.reportsSubtitle}
-          </p>
+      {error && (
+        <div className="no-print p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md">
+          {error}
         </div>
+      )}
 
-        {/* 3 Generator Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* CARD 1: SITE EXPENSE REPORT */}
-          <div className="bg-surface rounded-erp border border-erp-border p-5 shadow-erp flex flex-col justify-between">
-            <div>
-              <div className="w-9 h-9 rounded-md bg-registry/10 text-registry flex items-center justify-center mb-3">
-                <Building2 className="w-5 h-5" />
-              </div>
-              <h2 className="text-base font-bold text-ink mb-1">
-                {t.siteReport}
-              </h2>
-              <p className="text-xs text-ink-muted mb-4">
-                {t.siteReportSub}
-              </p>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-muted mb-1">
-                    Select Site:
-                  </label>
-                  <select
-                    value={selectedSiteId}
-                    onChange={(e) => setSelectedSiteId(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
-                  >
-                    {sites.map(s => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 mt-4 border-t border-erp-border flex items-center gap-2">
-              <button
-                onClick={() => onOpenSiteDetail(selectedSiteId)}
-                className="flex-1 py-2 bg-registry text-white rounded-md font-bold text-xs hover:bg-registry-hover shadow-xs transition-colors flex items-center justify-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>View & Print</span>
-              </button>
-            </div>
+      {/* LIVE DOCUMENT PREVIEW CANVAS (Interactive Screen View) */}
+      <div className="no-print bg-slate-100 p-4 sm:p-8 rounded-erp border border-erp-border shadow-inner min-h-[400px] flex items-center justify-center overflow-x-auto">
+        {loading ? (
+          <div className="flex flex-col items-center gap-2 text-ink-muted text-xs">
+            <RefreshCw className="w-6 h-6 animate-spin text-registry" />
+            <span>Loading report statement...</span>
           </div>
-
-          {/* CARD 2: PARTY KHATA STATEMENT */}
-          <div className="bg-surface rounded-erp border border-erp-border p-5 shadow-erp flex flex-col justify-between">
-            <div>
-              <div className="w-9 h-9 rounded-md bg-cleared/10 text-cleared flex items-center justify-center mb-3">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <h2 className="text-base font-bold text-ink mb-1">
-                {t.partyReport}
-              </h2>
-              <p className="text-xs text-ink-muted mb-4">
-                {t.partyReportSub}
-              </p>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-muted mb-1">
-                    Select Party:
-                  </label>
-                  <select
-                    value={selectedAccountId}
-                    onChange={(e) => setSelectedAccountId(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-surface border border-erp-border rounded-md text-xs font-semibold text-ink"
-                  >
-                    {accounts.map(a => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({a.category})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 mt-4 border-t border-erp-border flex items-center gap-2">
-              <button
-                onClick={() => onOpenKhataDetail(selectedAccountId)}
-                className="flex-1 py-2 bg-cleared text-white rounded-md font-bold text-xs hover:bg-emerald-700 shadow-xs transition-colors flex items-center justify-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>View & Print</span>
-              </button>
-            </div>
+        ) : (
+          <div className="transform scale-[0.9] sm:scale-100 origin-top transition-all">
+            {renderActiveReport()}
           </div>
+        )}
+      </div>
 
-          {/* CARD 3: ALL SITES SUMMARY */}
-          <div className="bg-surface rounded-erp border border-erp-border p-5 shadow-erp flex flex-col justify-between">
-            <div>
-              <div className="w-9 h-9 rounded-md bg-workspace text-ink flex items-center justify-center mb-3 border border-erp-border">
-                <Layers className="w-5 h-5" />
-              </div>
-              <h2 className="text-base font-bold text-ink mb-1">
-                {t.companySummary}
-              </h2>
-              <p className="text-xs text-ink-muted mb-4">
-                {t.companySummarySub}
-              </p>
-
-              <div className="bg-workspace p-3 rounded-md border border-erp-border text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-ink-muted">Active Sites:</span>
-                  <span className="font-bold text-ink">{sites.length} Sites</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-ink-muted">Total Vendors:</span>
-                  <span className="font-bold text-ink">{accounts.length} Parties</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 mt-4 border-t border-erp-border">
-              <button
-                onClick={handlePrint}
-                className="w-full py-2 bg-surface border border-erp-border text-ink hover:bg-concrete rounded-md font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print Company Summary</span>
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* PRINT-ONLY DOM CONTAINER (Visible strictly during browser print) */}
+      <div className="print-only">
+        {renderActiveReport()}
       </div>
     </div>
   );

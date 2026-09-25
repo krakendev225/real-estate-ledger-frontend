@@ -439,6 +439,46 @@ export async function getDailyRokar(filters = {}) {
   return fetchJson(`${API_BASE}/reports/rokar${qs ? `?${qs}` : ''}`);
 }
 
+export async function getProjectSitesReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/project-sites${query ? `?${query}` : ''}`);
+}
+
+export async function getSupplyServicesReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/supply-services${query ? `?${query}` : ''}`);
+}
+
+export async function getPropertyReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/properties${query ? `?${query}` : ''}`);
+}
+
+export async function getEmployeePayrollReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/employees${query ? `?${query}` : ''}`);
+}
+
+export async function getSupplierLedgerReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/suppliers${query ? `?${query}` : ''}`);
+}
+
+export async function getPaymentsReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/payments${query ? `?${query}` : ''}`);
+}
+
+export async function getBankLedgerReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/banks${query ? `?${query}` : ''}`);
+}
+
+export async function getFinancialSummaryReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/financial-summary${query ? `?${query}` : ''}`);
+}
+
 /**
  * SITE DOCUMENTS REPOSITORY (Legacy compatibility)
  */
