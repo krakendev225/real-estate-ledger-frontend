@@ -88,7 +88,7 @@ export default function DashboardView({
               className="flex items-center gap-1.5 px-3.5 py-1.5 bg-registry text-white text-xs font-semibold rounded-md shadow-xs hover:bg-registry-hover transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{t.newExpense || "New Expense"}</span>
+              <span>{t.newExpense || "+ New Entry"}</span>
             </button>
           </div>
         )}
@@ -153,11 +153,11 @@ export default function DashboardView({
           </div>
         </div>
 
-        {/* Section 2B: EARNINGS / INCOMING (SERVICES & SUPPLY) */}
+        {/* Section 2B: EARNINGS / INCOMING (SUPPLY AND SERVICES) */}
         <div>
           <div className="text-[10px] font-bold tracking-wider uppercase text-emerald-800 mb-2 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-600 inline-block"></span>
-            Earnings / Incoming (Services & Supply)
+            Earnings / Incoming (Supply and Services)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-emerald-50/30 p-4 rounded-erp border border-emerald-100 shadow-xs flex flex-col justify-between">

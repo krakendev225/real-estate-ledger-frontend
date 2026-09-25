@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Folder, FileText, ExternalLink, Download, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Search, Plus, Folder, FileText, ExternalLink, Download, Trash2, AlertCircle, CheckCircle2, Filter } from 'lucide-react';
 import { listDocuments, deleteDocument, getDocumentViewUrl, getDocumentDownloadUrl } from '../data/db';
 
 export default function DocumentsView({
@@ -13,8 +13,7 @@ export default function DocumentsView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [docTypeFilter, setDocTypeFilter] = useState('all');
-  const [entityTypeFilter, setEntityTypeFilter] = useState('all');
+  const [activeTab, setActiveTab] = useState('All'); // 'All', 'Project Sites', 'Payments', 'Properties', 'Employees', 'Suppliers', 'Banks'
 
   const fetchDocs = async () => {
     setLoading(true);
@@ -45,42 +44,44 @@ export default function DocumentsView({
     }
   };
 
-  const docTypes = [
-    { value: 'all', label: 'All Document Types' },
-    { value: 'agreement', label: 'Agreement / Contract' },
-    { value: 'ownership', label: 'Ownership / Registry' },
-    { value: 'electricity', label: 'Electricity / Utility' },
-    { value: 'noc', label: 'NOC / Approval' },
-    { value: 'invoice', label: 'Invoice / Bill' },
-    { value: 'salary_slip', label: 'Salary Slip' },
-    { value: 'other', label: 'Other Document' }
+  const tabs = [
+    { id: 'All', label: 'All Documents' },
+    { id: 'Project Sites', label: 'Project Sites' },
+    { id: 'Payments', label: 'Payments' },
+    { id: 'Properties', label: 'Properties' },
+    { id: 'Employees', label: 'Employees' },
+    { id: 'Suppliers', label: 'Suppliers' },
+    { id: 'Banks', label: 'Banks' }
   ];
 
   const filteredDocuments = documents.filter((doc) => {
-    if (docTypeFilter !== 'all' && doc.docType !== docTypeFilter) return false;
+    // Entity Tab Filter
+    if (activeTab === 'Project Sites' && doc.entityType !== 'site') return false;
+    if (activeTab === 'Properties' && doc.entityType !== 'property') return false;
+    if (activeTab === 'Suppliers' && doc.entityType !== 'supplier') return false;
+    if (activeTab === 'Employees' && doc.entityType !== 'employee') return false;
+    if (activeTab === 'Banks' && doc.entityType !== 'bank') return false;
+    if (activeTab === 'Payments' && doc.entityType !== 'payment' && !doc.paymentId) return false;
 
-    if (entityTypeFilter === 'site' && !doc.siteId) return false;
-    if (entityTypeFilter === 'property' && !doc.propertyId) return false;
-    if (entityTypeFilter === 'supplier' && !doc.supplierId) return false;
-    if (entityTypeFilter === 'employee' && !doc.employeeId) return false;
-
+    // Search Query Filter
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     const matchTitle = (doc.title || '').toLowerCase().includes(q);
-    const matchFile = (doc.fileName || doc.filename || '').toLowerCase().includes(q);
-    const matchSite = (doc.siteName || '').toLowerCase().includes(q);
-    const matchProperty = (doc.propertyTitle || '').toLowerCase().includes(q);
-    const matchSupplier = (doc.supplierName || '').toLowerCase().includes(q);
-    const matchEmployee = (doc.employeeName || '').toLowerCase().includes(q);
-    return matchTitle || matchFile || matchSite || matchProperty || matchSupplier || matchEmployee;
+    const matchFile = (doc.fileName || doc.storedName || '').toLowerCase().includes(q);
+    const matchEntity = (doc.entityName || '').toLowerCase().includes(q);
+    const matchRef = (doc.referenceNo || '').toLowerCase().includes(q);
+    return matchTitle || matchFile || matchEntity || matchRef;
   });
 
-  const renderEntityLink = (doc) => {
-    if (doc.siteName) return <span className="text-emerald-700 font-semibold">Site: {doc.siteName}</span>;
-    if (doc.propertyTitle) return <span className="text-blue-700 font-semibold">Property: {doc.propertyTitle}</span>;
-    if (doc.supplierName) return <span className="text-purple-700 font-semibold">Supplier: {doc.supplierName}</span>;
-    if (doc.employeeName) return <span className="text-amber-700 font-semibold">Employee: {doc.employeeName}</span>;
-    return <span className="text-gray-500 italic">General ERP File</span>;
+  const getEntityBadge = (doc) => {
+    const eType = (doc.entityType || '').toLowerCase();
+    if (eType === 'site') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-700 border border-emerald-200">Site: {doc.entityName || doc.entityId}</span>;
+    if (eType === 'property') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-700 border border-blue-200">Property: {doc.entityName || doc.entityId}</span>;
+    if (eType === 'supplier') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/10 text-purple-700 border border-purple-200">Supplier: {doc.entityName || doc.entityId}</span>;
+    if (eType === 'employee') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-700 border border-amber-200">Employee: {doc.entityName || doc.entityId}</span>;
+    if (eType === 'bank') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/10 text-indigo-700 border border-indigo-200">Bank: {doc.entityName || doc.entityId}</span>;
+    if (eType === 'payment') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/10 text-teal-700 border border-teal-200">Payment: {doc.referenceNo || doc.entityId}</span>;
+    return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-500/10 text-gray-700 border border-gray-200">General Record</span>;
   };
 
   return (
@@ -92,7 +93,7 @@ export default function DocumentsView({
             {isUrdu ? "مرکزی دستاویزات کیبنٹ" : "Central Unified Document Cabinet"}
           </h1>
           <p className="text-xs text-ink-muted mt-0.5">
-            {isUrdu ? "سائٹس، پراپرٹیز، سپلائرز اور ملازمین کی تمام دستاویزات کا محفوظ ترین سٹوریج" : "Central persistent document repository with secure storage & verified file availability tracking"}
+            {isUrdu ? "سائٹس، پراپرٹیز، سپلائرز اور ملازمین کی تمام دستاویزات کا محفوظ ترین سٹوریج" : "Central persistent document repository with entity category filtering & storage status tracking"}
           </p>
         </div>
 
@@ -107,43 +108,44 @@ export default function DocumentsView({
         </div>
       </div>
 
-      {/* Filter Controls Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Search */}
-        <div className="relative w-full">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-ink-light" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isUrdu ? "عنوان یا فائل تلاش کریں..." : "Search document title or file name..."}
-            className="w-full pl-9 pr-3 py-1.5 bg-surface border border-erp-border rounded-md text-ink text-xs focus:outline-none focus:border-registry shadow-xs"
-          />
-        </div>
+      {/* Filter Category Tabs Bar */}
+      <div className="flex items-center gap-1 border-b border-erp-border pb-2 overflow-x-auto">
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          let count = documents.length;
+          if (tab.id === 'Project Sites') count = documents.filter(d => d.entityType === 'site').length;
+          else if (tab.id === 'Properties') count = documents.filter(d => d.entityType === 'property').length;
+          else if (tab.id === 'Suppliers') count = documents.filter(d => d.entityType === 'supplier').length;
+          else if (tab.id === 'Employees') count = documents.filter(d => d.entityType === 'employee').length;
+          else if (tab.id === 'Banks') count = documents.filter(d => d.entityType === 'bank').length;
+          else if (tab.id === 'Payments') count = documents.filter(d => d.entityType === 'payment' || d.paymentId).length;
 
-        {/* Entity Type Filter */}
-        <select
-          value={entityTypeFilter}
-          onChange={(e) => setEntityTypeFilter(e.target.value)}
-          className="px-3 py-1.5 bg-surface border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
-        >
-          <option value="all">All Entities (Sites, Properties, Suppliers, Employees)</option>
-          <option value="site">Site Documents Only</option>
-          <option value="property">Property Documents Only</option>
-          <option value="supplier">Supplier Documents Only</option>
-          <option value="employee">Employee Documents Only</option>
-        </select>
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all shrink-0 ${
+                isActive
+                  ? 'bg-registry text-white shadow-xs'
+                  : 'bg-surface text-ink-muted hover:text-ink hover:bg-workspace border border-erp-border'
+              }`}
+            >
+              {tab.label} ({count})
+            </button>
+          );
+        })}
+      </div>
 
-        {/* Document Type Filter */}
-        <select
-          value={docTypeFilter}
-          onChange={(e) => setDocTypeFilter(e.target.value)}
-          className="px-3 py-1.5 bg-surface border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
-        >
-          {docTypes.map((dt) => (
-            <option key={dt.value} value={dt.value}>{dt.label}</option>
-          ))}
-        </select>
+      {/* Search Bar */}
+      <div className="relative w-full max-w-sm">
+        <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-ink-light" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={isUrdu ? "عنوان یا فائل تلاش کریں..." : "Search document title, filename, or ref..."}
+          className="w-full pl-9 pr-3 py-1.5 bg-surface border border-erp-border rounded-md text-ink text-xs focus:outline-none focus:border-registry shadow-xs"
+        />
       </div>
 
       {error && (
@@ -156,11 +158,11 @@ export default function DocumentsView({
       <div className="bg-surface rounded-erp border border-erp-border shadow-erp overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-ink-muted text-xs">
-            Loading cabinet files...
+            Loading document cabinet...
           </div>
         ) : filteredDocuments.length === 0 ? (
           <div className="p-8 text-center text-ink-muted italic text-xs">
-            No documents found matching the filter criteria.
+            No documents found matching category "{activeTab}".
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -168,7 +170,7 @@ export default function DocumentsView({
               <thead>
                 <tr className="border-b border-erp-border bg-workspace text-ink-muted font-bold text-[11px] uppercase">
                   <th className="p-3">Document Title</th>
-                  <th className="p-3">Type</th>
+                  <th className="p-3">Category</th>
                   <th className="p-3">Associated Entity</th>
                   <th className="p-3">Uploaded Date</th>
                   <th className="p-3 text-center">Storage Status</th>
@@ -186,23 +188,23 @@ export default function DocumentsView({
                           <FileText className="w-4 h-4 text-registry shrink-0" />
                           <div>
                             <p className="font-bold text-ink text-xs">{doc.title}</p>
-                            <p className="text-[11px] text-ink-muted font-mono">{doc.fileName || doc.filename}</p>
+                            <p className="text-[11px] text-ink-muted font-mono">{doc.fileName || doc.storedName || 'document'}</p>
                           </div>
                         </div>
                       </td>
 
                       <td className="p-3">
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-workspace border border-erp-border text-ink-muted uppercase">
-                          {doc.docType || 'other'}
+                          {doc.category || doc.docType || 'General'}
                         </span>
                       </td>
 
                       <td className="p-3">
-                        {renderEntityLink(doc)}
+                        {getEntityBadge(doc)}
                       </td>
 
                       <td className="p-3 text-ink-muted font-mono text-[11px]">
-                        {doc.uploadedAt ? doc.uploadedAt.split('T')[0] : (doc.created_at ? doc.created_at.split('T')[0] : '-')}
+                        {doc.dateAdded ? String(doc.dateAdded).split('T')[0] : (doc.createdAt ? String(doc.createdAt).split('T')[0] : '-')}
                       </td>
 
                       <td className="p-3 text-center">
@@ -210,7 +212,7 @@ export default function DocumentsView({
                           isAvailable ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-200' : 'bg-amber-500/10 text-amber-600 border border-amber-200'
                         }`}>
                           {isAvailable ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
-                          {isAvailable ? 'Stored' : 'Legacy / Missing'}
+                          {isAvailable ? 'Stored' : 'Legacy Record'}
                         </span>
                       </td>
 

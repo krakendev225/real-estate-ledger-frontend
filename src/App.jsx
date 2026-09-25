@@ -24,6 +24,8 @@ import PropertyFormPage from './screens/PropertyFormPage';
 
 import BanksView from './screens/BanksView';
 import BankFormPage from './screens/BankFormPage';
+import BankDetailPage from './screens/BankDetailPage';
+import BankManualEntryPage from './screens/BankManualEntryPage';
 
 import ServicesSupplyView from './screens/ServicesSupplyView';
 
@@ -76,7 +78,7 @@ export default function App() {
   const [supplierMode, setSupplierMode] = useState('list'); // 'list' | 'detail' | 'form' | 'expense'
   const [employeeMode, setEmployeeMode] = useState('list'); // 'list' | 'detail' | 'form'
   const [propertyMode, setPropertyMode] = useState('list'); // 'list' | 'detail' | 'form'
-  const [bankMode, setBankMode] = useState('list'); // 'list' | 'form'
+  const [bankMode, setBankMode] = useState('list'); // 'list' | 'detail' | 'form' | 'manual-entry'
   const [documentMode, setDocumentMode] = useState('list'); // 'list' | 'upload'
   const [siteMode, setSiteMode] = useState('overview'); // 'overview' | 'categories' | 'ledger' | 'form'
 
@@ -86,6 +88,8 @@ export default function App() {
   const [selectedAccountId, setSelectedAccountId] = useState(null);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
   const [selectedPropertyId, setSelectedPropertyId] = useState(null);
+  const [selectedBankId, setSelectedBankId] = useState(null);
+  const [manualEntryType, setManualEntryType] = useState('incoming');
 
   const [editingSupplier, setEditingSupplier] = useState(null);
   const [editingEmployee, setEditingEmployee] = useState(null);
@@ -193,6 +197,7 @@ export default function App() {
     setSelectedAccountId(null);
     setSelectedEmployeeId(null);
     setSelectedPropertyId(null);
+    setSelectedBankId(null);
 
     setSupplierMode('list');
     setEmployeeMode('list');
@@ -327,7 +332,7 @@ export default function App() {
     const crumbs = [];
 
     if (isExpensePageActive) {
-      crumbs.push({ label: 'Record New Expense', id: 'expense-form' });
+      crumbs.push({ label: 'Record New Entry', id: 'expense-form' });
       return crumbs;
     }
     if (isPaymentPageActive) {
@@ -836,8 +841,39 @@ export default function App() {
                       }}
                       lang={lang}
                     />
+                  ) : bankMode === 'detail' && selectedBankId ? (
+                    <BankDetailPage
+                      bankId={selectedBankId}
+                      onBack={() => {
+                        setSelectedBankId(null);
+                        setBankMode('list');
+                      }}
+                      onOpenManualEntry={(type) => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setManualEntryType(type);
+                        setBankMode('manual-entry');
+                      }}
+                      lang={lang}
+                      currentUser={currentUser}
+                    />
+                  ) : bankMode === 'manual-entry' && selectedBankId ? (
+                    <BankManualEntryPage
+                      bankId={selectedBankId}
+                      initialType={manualEntryType}
+                      onBack={() => setBankMode('detail')}
+                      onSaveSuccess={() => {
+                        showToast('Manual bank entry recorded!');
+                        setBankMode('detail');
+                        refreshData();
+                      }}
+                      lang={lang}
+                    />
                   ) : (
                     <BanksView
+                      onSelectBank={(id) => {
+                        setSelectedBankId(id);
+                        setBankMode('detail');
+                      }}
                       onOpenNewBank={() => {
                         if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
                         setEditingBank(null);

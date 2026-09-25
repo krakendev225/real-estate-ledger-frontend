@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Check, Landmark, Banknote, FileCheck, AlertCircle, ListChecks, CheckSquare, Square, Package } from 'lucide-react';
-import { createPayment, listSuppliers, listSites, listEmployees, listBanks, listSupplyProjects, getSupplierOutstandingBills } from '../data/db';
+import { createPayment, listSuppliers, listSites, listEmployees, listBanks, listSupplyProjects, getSupplierOutstandingBills, uploadDocument } from '../data/db';
+import DocumentAttachmentField from '../components/DocumentAttachmentField';
 
 export default function PaymentFormPage({
   initialSupplierId = null,
@@ -29,6 +30,7 @@ export default function PaymentFormPage({
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [referenceNo, setReferenceNo] = useState('');
   const [remarks, setRemarks] = useState('');
+  const [attachments, setAttachments] = useState([]);
 
   const [suppliers, setSuppliers] = useState([]);
   const [sites, setSites] = useState([]);
@@ -169,7 +171,7 @@ export default function PaymentFormPage({
         payload.employeeId = employeeId;
       } else if (paymentContext === 'supply_receipt') {
         if (!supplyProjectId) {
-          setError('Please select a Services & Supply project');
+          setError('Please select a Supply and Services project');
           setLoading(false);
           return;
         }
@@ -196,7 +198,43 @@ export default function PaymentFormPage({
         payload.allocations = allocList;
       }
 
-      await createPayment(payload);
+      const newPayment = await createPayment(payload);
+
+      if (attachments.length > 0 && newPayment && newPayment.id) {
+        for (const file of attachments) {
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('title', file.name);
+          if (paymentContext === 'employee_salary') {
+            fd.append('entityType', 'employee');
+            fd.append('entityId', employeeId);
+            fd.append('category', 'Salary Payment');
+          } else if (paymentContext === 'supply_receipt') {
+            fd.append('entityType', 'supply_project');
+            fd.append('entityId', supplyProjectId);
+            fd.append('category', 'Supply Receipt');
+          } else if (supplierId) {
+            fd.append('entityType', 'supplier');
+            fd.append('entityId', supplierId);
+            fd.append('category', 'Supplier Payment');
+          } else if (siteId) {
+            fd.append('entityType', 'site');
+            fd.append('entityId', siteId);
+            fd.append('category', 'Site Clearance Payment');
+          } else {
+            fd.append('entityType', 'payment');
+            fd.append('entityId', newPayment.id);
+            fd.append('category', 'Payment');
+          }
+          fd.append('paymentId', newPayment.id);
+          try {
+            await uploadDocument(fd);
+          } catch (docErr) {
+            console.warn('Failed to upload payment attachment:', docErr);
+          }
+        }
+      }
+
       onSaveSuccess();
     } catch (err) {
       setError(err.message || 'Failed to record payment');
@@ -249,7 +287,7 @@ export default function PaymentFormPage({
               <option value="supplier_payment">Supplier Credit Clearance (Outgoing)</option>
               <option value="employee_salary">Employee Monthly Salary (Outgoing)</option>
               <option value="site_clearance">Site Direct Expense Settlement (Outgoing)</option>
-              <option value="supply_receipt">Services & Supply Receipt (Incoming)</option>
+              <option value="supply_receipt">Supply and Services Receipt (Incoming)</option>
             </select>
           </div>
 
@@ -306,7 +344,7 @@ export default function PaymentFormPage({
             <div className="space-y-3">
               <div>
                 <label htmlFor="supplyProjectId" className="block text-xs font-semibold text-ink mb-1">
-                  Services & Supply Project <span className="text-red-500">*</span>
+                  Supply and Services Project <span className="text-red-500">*</span>
                 </label>
                 <select
                   id="supplyProjectId"
@@ -532,6 +570,16 @@ export default function PaymentFormPage({
               className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
             />
           </div>
+
+          {/* Document Attachment Field */}
+          <div className="pt-2">
+            <DocumentAttachmentField
+              files={attachments}
+              onChange={setAttachments}
+              label="Supporting Payment Documents / Proof"
+              description="Attach bank transfer screenshot, cheque copy, invoice, or receipt (PDF, JPG, PNG)"
+            />
+          </div>
         </div>
 
         {/* Buttons */}
@@ -549,7 +597,7 @@ export default function PaymentFormPage({
             className="flex items-center gap-1.5 px-5 py-2 bg-cleared text-white rounded-md font-bold text-xs hover:bg-emerald-700 transition-colors shadow-xs disabled:opacity-50"
           >
             <Check className="w-4 h-4" />
-            <span>{loading ? 'Saving...' : 'Record Payment'}</span>
+            <span>{loading ? 'Saving...' : (paymentContext === 'employee_salary' ? 'Pay Salary' : 'Record Payment')}</span>
           </button>
         </div>
       </form>

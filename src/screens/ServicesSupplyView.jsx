@@ -192,7 +192,7 @@ export default function ServicesSupplyView({
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-erp-border pb-4">
             <div>
               <h1 className={`text-xl sm:text-2xl font-bold text-ink tracking-tight ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
-                {isUrdu ? "سروسز اینڈ سپلائی پروجیکٹس" : "Services & Supply Projects"}
+                {isUrdu ? "سپلاء اینڈ سروسز پروجیکٹس" : "Supply and Services Projects"}
               </h1>
               <p className="text-xs text-ink-muted mt-0.5">
                 {isUrdu ? "فراہم کردہ سروسز اور سپلائی سے آمدنی اور وصولیوں کا ریکاڈ" : "Commercial billing items provided by the business & payment receipts collection"}

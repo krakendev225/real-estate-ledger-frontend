@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Save, Building, Users, Calendar, DollarSign, FileText, CreditCard } from 'lucide-react';
-import { createExpense, listSites, listSuppliers } from '../data/db';
+import { createExpense, listSites, listSuppliers, uploadDocument } from '../data/db';
+import DocumentAttachmentField from '../components/DocumentAttachmentField';
 
 export default function ExpenseFormPage({
   initialSiteId = null,
@@ -32,6 +33,7 @@ export default function ExpenseFormPage({
     remarks: ''
   });
 
+  const [attachments, setAttachments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -84,13 +86,13 @@ export default function ExpenseFormPage({
     e.preventDefault();
 
     if (!formData.siteId && !formData.supplierId) {
-      setError('Please select either a Site or a Supplier for this expense.');
+      setError('Please select either a Site or a Supplier for this entry.');
       return;
     }
 
     const numericAmount = parseFloat(formData.amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
-      setError('Please enter a valid expense amount greater than zero.');
+      setError('Please enter a valid entry amount greater than zero.');
       return;
     }
 
@@ -98,7 +100,7 @@ export default function ExpenseFormPage({
     setError(null);
 
     try {
-      await createExpense({
+      const created = await createExpense({
         siteId: formData.siteId || null,
         supplierId: formData.supplierId || null,
         category: formData.category,
@@ -113,9 +115,27 @@ export default function ExpenseFormPage({
         date: formData.date,
         remarks: formData.remarks
       });
+
+      if (attachments.length > 0 && created && created.id) {
+        for (const file of attachments) {
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('title', file.name);
+          fd.append('entityType', formData.siteId ? 'site' : (formData.supplierId ? 'supplier' : 'general'));
+          fd.append('entityId', formData.siteId || formData.supplierId || 'erp');
+          fd.append('expenseId', created.id);
+          fd.append('category', formData.category);
+          try {
+            await uploadDocument(fd);
+          } catch (docErr) {
+            console.warn('Failed to upload document attachment:', docErr);
+          }
+        }
+      }
+
       onSaveSuccess();
     } catch (err) {
-      setError(err.message || 'Failed to record expense');
+      setError(err.message || 'Failed to record entry');
     } finally {
       setLoading(false);
     }
@@ -134,10 +154,10 @@ export default function ExpenseFormPage({
         </button>
         <div>
           <h1 className={`text-xl font-bold text-ink ${isUrdu ? 'urdu-font text-2xl' : ''}`}>
-            {isUrdu ? "نیا خرچہ درج کریں" : "Record New Expense"}
+            {isUrdu ? "نیا اینٹری درج کریں" : "Record New Entry"}
           </h1>
           <p className="text-xs text-ink-muted mt-0.5">
-            {isUrdu ? "سائٹ یا سپلائر کے خرچے کا مکمل اندراج" : "Enter complete expense details for Site or Supplier"}
+            {isUrdu ? "سائٹ یا سپلائر کے خرچے کا مکمل اندراج" : "Enter complete entry details for Site or Supplier"}
           </p>
         </div>
       </div>
@@ -413,6 +433,16 @@ export default function ExpenseFormPage({
               className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry"
             />
           </div>
+
+          {/* Document Attachment Field */}
+          <div className="md:col-span-2 pt-2">
+            <DocumentAttachmentField
+              files={attachments}
+              onChange={setAttachments}
+              label="Supporting Documents / Bills"
+              description="Attach material bills, supplier invoices, receipts, screenshots, or photos"
+            />
+          </div>
         </div>
 
         {/* Buttons */}
@@ -430,7 +460,7 @@ export default function ExpenseFormPage({
             className="flex items-center gap-1.5 px-5 py-2 bg-registry text-white rounded-md font-bold text-xs hover:bg-registry-hover transition-colors shadow-xs disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>{loading ? 'Saving...' : 'Record Expense'}</span>
+            <span>{loading ? 'Recording...' : 'Record Entry'}</span>
           </button>
         </div>
       </form>

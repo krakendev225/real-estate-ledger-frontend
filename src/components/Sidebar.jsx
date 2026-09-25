@@ -39,7 +39,7 @@ export default function Sidebar({
   const navItems = [
     { id: 'dashboard', label: t.navDashboard || "Dashboard", icon: LayoutDashboard },
     { id: 'sites', label: isUrdu ? "پروجیکٹ سائٹس" : "Project Sites", icon: Building2 },
-    { id: 'services-supply', label: isUrdu ? "سروسز اینڈ سپلائی" : "Services & Supply", icon: Truck },
+    { id: 'services-supply', label: isUrdu ? "سپلاء اینڈ سروسز" : "Supply and Services", icon: Truck },
     { id: 'properties', label: t.navProperties || "Properties", icon: Building },
     { id: 'suppliers', label: t.navSuppliers || "Suppliers", icon: Users },
     { id: 'employees', label: t.navEmployees || "Employees", icon: UserCheck },
