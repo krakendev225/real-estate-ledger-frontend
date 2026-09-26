@@ -487,8 +487,118 @@ export async function getFinancialSummaryReport(params = {}) {
 }
 
 export async function getLedgerAccountReport(params = {}) {
-  const query = new URLSearchParams(params).toString();
-  return fetchJson(`${API_BASE}/reports/ledger-account${query ? `?${query}` : ''}`);
+  const { accountId, from, to } = params;
+  try {
+    const query = new URLSearchParams(params).toString();
+    return await fetchJson(`${API_BASE}/reports/ledger-account${query ? `?${query}` : ''}`);
+  } catch (err) {
+    // Fallback if backend server endpoint is 404 / not present
+    console.warn('Backend server /api/reports/ledger-account returned 404. Falling back to client-calculated ledger report.');
+    const allAccounts = await listLedgerAccounts('', true).catch(() => []);
+    const selectedAccountId = accountId || (allAccounts[0] ? allAccounts[0].id : null);
+
+    if (!selectedAccountId) {
+      return {
+        account: null,
+        periodOpeningBalance: 0,
+        periodOpeningBalanceDirection: 'payable',
+        periodTransactions: [],
+        kpis: { totalIn: 0, totalOut: 0, endingBalance: 0, endingBalanceDirection: 'payable' },
+        allAccounts: []
+      };
+    }
+
+    const selectedAccount = await getLedgerAccount(selectedAccountId);
+    const opBal = Number(selectedAccount.openingBalance || 0);
+    const opDir = selectedAccount.openingBalanceDirection || 'payable';
+    const allTxs = (selectedAccount.transactions || []).sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    let preIn = 0;
+    let preOut = 0;
+    allTxs.forEach(t => {
+      if (from && t.date < from) {
+        if (t.direction === 'in') preIn += Number(t.amount || 0);
+        if (t.direction === 'out') preOut += Number(t.amount || 0);
+      }
+    });
+
+    let periodOpBal = 0;
+    let periodOpDir = opDir;
+    if (selectedAccount.accountType === 'payable') {
+      const net = (opDir === 'payable' ? opBal : -opBal) + preIn - preOut;
+      periodOpBal = Math.abs(net);
+      periodOpDir = net >= 0 ? 'payable' : 'receivable';
+    } else if (selectedAccount.accountType === 'receivable') {
+      const net = (opDir === 'receivable' ? opBal : -opBal) + preOut - preIn;
+      periodOpBal = Math.abs(net);
+      periodOpDir = net >= 0 ? 'receivable' : 'payable';
+    } else {
+      const net = (opDir === 'receivable' ? opBal : -opBal) + preOut - preIn;
+      periodOpBal = Math.abs(net);
+      periodOpDir = net >= 0 ? 'receivable' : 'payable';
+    }
+
+    let periodTxs = allTxs.filter(t => {
+      if (from && t.date < from) return false;
+      if (to && t.date > to) return false;
+      return true;
+    });
+
+    let runningNet = periodOpDir === 'payable' ? periodOpBal : -periodOpBal;
+    let totalIn = 0;
+    let totalOut = 0;
+
+    const txRows = periodTxs.map(t => {
+      const amt = Number(t.amount || 0);
+      if (t.direction === 'in') {
+        totalIn += amt;
+        runningNet += amt;
+      } else {
+        totalOut += amt;
+        runningNet -= amt;
+      }
+      const absRunning = Math.abs(runningNet);
+      const isPayable = runningNet >= 0;
+      return {
+        id: t.id,
+        date: t.date,
+        particulars: t.particulars,
+        referenceNo: t.referenceNo,
+        remarks: t.remarks,
+        direction: t.direction,
+        amount: amt,
+        paymentIn: t.direction === 'in' ? amt : 0,
+        paymentOut: t.direction === 'out' ? amt : 0,
+        runningBalance: absRunning,
+        receivable: !isPayable ? absRunning : 0,
+        payable: isPayable ? absRunning : 0
+      };
+    });
+
+    const endingBal = Math.abs(runningNet);
+    const endingDir = runningNet >= 0 ? 'payable' : 'receivable';
+
+    return {
+      account: {
+        id: selectedAccount.id,
+        name: selectedAccount.name,
+        accountType: selectedAccount.accountType,
+        description: selectedAccount.description,
+        openingBalance: opBal,
+        openingBalanceDirection: opDir
+      },
+      periodOpeningBalance: periodOpBal,
+      periodOpeningBalanceDirection: periodOpDir,
+      periodTransactions: txRows,
+      kpis: {
+        totalIn,
+        totalOut,
+        endingBalance: endingBal,
+        endingBalanceDirection: endingDir
+      },
+      allAccounts: allAccounts.map(a => ({ id: a.id, name: a.name, accountType: a.accountType }))
+    };
+  }
 }
 
 /**
