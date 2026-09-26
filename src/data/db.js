@@ -33,7 +33,14 @@ async function fetchJson(url, options = {}) {
       const errJson = JSON.parse(rawText);
       errText = errJson.error || errJson.message || JSON.stringify(errJson);
     } catch (e) {
-      errText = rawText;
+      if (rawText && rawText.includes('<pre>')) {
+        const match = rawText.match(/<pre>(.*?)<\/pre>/s);
+        errText = match ? match[1].trim() : 'Server route error';
+      } else if (rawText && (rawText.startsWith('<!DOCTYPE') || rawText.includes('<html'))) {
+        errText = `HTTP ${res.status}: ${res.statusText || 'Route error'}. If you recently added new routes, please restart the backend server.`;
+      } else {
+        errText = rawText;
+      }
     }
     throw new Error(errText || `HTTP ${res.status}: ${res.statusText}`);
   }
