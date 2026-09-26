@@ -480,6 +480,56 @@ export async function getFinancialSummaryReport(params = {}) {
 }
 
 /**
+ * STANDALONE LEDGERS MODULE API
+ */
+export async function listLedgerAccounts(q = '', activeOnly = false) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (activeOnly) params.set('active', 'true');
+  const qs = params.toString();
+  return fetchJson(`${API_BASE}/ledgers${qs ? `?${qs}` : ''}`);
+}
+
+export async function getLedgerAccount(id) {
+  return fetchJson(`${API_BASE}/ledgers/${id}`);
+}
+
+export async function createLedgerAccount(accountData) {
+  return fetchJson(`${API_BASE}/ledgers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(accountData)
+  });
+}
+
+export async function updateLedgerAccount(id, accountData) {
+  return fetchJson(`${API_BASE}/ledgers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(accountData)
+  });
+}
+
+export async function listLedgerTransactions(filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.accountId) params.set('accountId', filters.accountId);
+  if (filters.q) params.set('q', filters.q);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+
+  const qs = params.toString();
+  return fetchJson(`${API_BASE}/ledgers/all/transactions${qs ? `?${qs}` : ''}`);
+}
+
+export async function createLedgerTransaction(accountId, transactionData) {
+  return fetchJson(`${API_BASE}/ledgers/${accountId}/transactions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(transactionData)
+  });
+}
+
+/**
  * SITE DOCUMENTS REPOSITORY (Legacy compatibility)
  */
 export async function listSiteDocuments(siteId) {

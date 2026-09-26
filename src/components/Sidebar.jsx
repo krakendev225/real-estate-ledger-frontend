@@ -9,6 +9,7 @@ import {
   CreditCard,
   Folder,
   Landmark,
+  BookOpenCheck,
   BarChart3,
   ChevronLeft,
   ChevronRight,
@@ -35,7 +36,7 @@ export default function Sidebar({
   const isUrdu = lang === 'ur';
   const isAdmin = currentUser?.role === 'admin';
 
-  // Navigation Items (10 Core Business Domains)
+  // Navigation Items (11 Core Business Domains)
   const navItems = [
     { id: 'dashboard', label: t.navDashboard || "Dashboard", icon: LayoutDashboard },
     { id: 'sites', label: isUrdu ? "پروجیکٹ سائٹس" : "Project Sites", icon: Building2 },
@@ -46,6 +47,7 @@ export default function Sidebar({
     { id: 'payments', label: t.navPayments || "Payments", icon: CreditCard },
     { id: 'documents', label: t.navDocuments || "Documents", icon: Folder },
     { id: 'banks', label: t.navBanks || "Bank Accounts", icon: Landmark },
+    { id: 'ledgers', label: isUrdu ? "لیجرز کھاتے" : "Ledgers", icon: BookOpenCheck },
     { id: 'reports', label: t.navReports || "Reports", icon: BarChart3 },
   ];
 

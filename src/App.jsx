@@ -27,6 +27,11 @@ import BankFormPage from './screens/BankFormPage';
 import BankDetailPage from './screens/BankDetailPage';
 import BankManualEntryPage from './screens/BankManualEntryPage';
 
+import LedgersView from './screens/LedgersView';
+import LedgerDetailPage from './screens/LedgerDetailPage';
+import LedgerFormPage from './screens/LedgerFormPage';
+import LedgerManualEntryPage from './screens/LedgerManualEntryPage';
+
 import ServicesSupplyView from './screens/ServicesSupplyView';
 
 import DocumentsView from './screens/DocumentsView';
@@ -79,6 +84,7 @@ export default function App() {
   const [employeeMode, setEmployeeMode] = useState('list'); // 'list' | 'detail' | 'form'
   const [propertyMode, setPropertyMode] = useState('list'); // 'list' | 'detail' | 'form'
   const [bankMode, setBankMode] = useState('list'); // 'list' | 'detail' | 'form' | 'manual-entry'
+  const [ledgerMode, setLedgerMode] = useState('list'); // 'list' | 'detail' | 'form' | 'manual-entry'
   const [documentMode, setDocumentMode] = useState('list'); // 'list' | 'upload'
   const [siteMode, setSiteMode] = useState('overview'); // 'overview' | 'categories' | 'ledger' | 'form'
 
@@ -89,12 +95,14 @@ export default function App() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
   const [selectedPropertyId, setSelectedPropertyId] = useState(null);
   const [selectedBankId, setSelectedBankId] = useState(null);
+  const [selectedLedgerId, setSelectedLedgerId] = useState(null);
   const [manualEntryType, setManualEntryType] = useState('incoming');
 
   const [editingSupplier, setEditingSupplier] = useState(null);
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [editingProperty, setEditingProperty] = useState(null);
   const [editingBank, setEditingBank] = useState(null);
+  const [editingLedger, setEditingLedger] = useState(null);
   const [editingSite, setEditingSite] = useState(null);
   const [uploadDocPrefills, setUploadDocPrefills] = useState({});
 
@@ -198,11 +206,13 @@ export default function App() {
     setSelectedEmployeeId(null);
     setSelectedPropertyId(null);
     setSelectedBankId(null);
+    setSelectedLedgerId(null);
 
     setSupplierMode('list');
     setEmployeeMode('list');
     setPropertyMode('list');
     setBankMode('list');
+    setLedgerMode('list');
     setDocumentMode('list');
     setSiteMode('overview');
 
@@ -373,6 +383,8 @@ export default function App() {
       crumbs.push({ label: 'Properties Register', id: 'properties-root' });
     } else if (currentTab === 'banks') {
       crumbs.push({ label: 'Bank Accounts', id: 'banks-root' });
+    } else if (currentTab === 'ledgers') {
+      crumbs.push({ label: 'Standalone Ledgers', id: 'ledgers-root' });
     } else if (currentTab === 'documents') {
       crumbs.push({ label: 'Central Document Cabinet', id: 'documents-root' });
     } else if (currentTab === 'payments') {
@@ -882,7 +894,69 @@ export default function App() {
                   )
                 )}
 
-                {/* DOMAIN 9: REPORTS */}
+                {/* DOMAIN 9: LEDGERS */}
+                {currentTab === 'ledgers' && (
+                  ledgerMode === 'form' ? (
+                    <LedgerFormPage
+                      account={editingLedger}
+                      onBack={() => setLedgerMode(selectedLedgerId ? 'detail' : 'list')}
+                      onSaveSuccess={() => {
+                        showToast(editingLedger ? 'Ledger account updated successfully!' : 'Ledger account created successfully!');
+                        setLedgerMode('list');
+                      }}
+                      lang={lang}
+                    />
+                  ) : ledgerMode === 'manual-entry' ? (
+                    <LedgerManualEntryPage
+                      initialAccountId={selectedLedgerId || ''}
+                      onBack={() => setLedgerMode(selectedLedgerId ? 'detail' : 'list')}
+                      onSaveSuccess={(accId) => {
+                        showToast('Manual ledger transaction recorded!');
+                        if (accId) setSelectedLedgerId(accId);
+                        setLedgerMode('detail');
+                      }}
+                      currentUser={currentUser}
+                      lang={lang}
+                    />
+                  ) : ledgerMode === 'detail' && selectedLedgerId ? (
+                    <LedgerDetailPage
+                      accountId={selectedLedgerId}
+                      onBack={() => setLedgerMode('list')}
+                      onOpenManualEntry={(accId) => {
+                        setSelectedLedgerId(accId);
+                        setLedgerMode('manual-entry');
+                      }}
+                      onEditAccount={(acc) => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingLedger(acc);
+                        setLedgerMode('form');
+                      }}
+                      currentUser={currentUser}
+                      lang={lang}
+                    />
+                  ) : (
+                    <LedgersView
+                      onOpenAccountDetail={(id) => {
+                        setSelectedLedgerId(id);
+                        setLedgerMode('detail');
+                      }}
+                      onOpenNewAccountForm={() => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        setEditingLedger(null);
+                        setLedgerMode('form');
+                      }}
+                      onOpenManualEntry={(accId) => {
+                        if (currentUser.role === 'manager') return showToast('Manager role is read-only.');
+                        if (accId && typeof accId === 'string') setSelectedLedgerId(accId);
+                        setLedgerMode('manual-entry');
+                      }}
+                      currentUser={currentUser}
+                      lang={lang}
+                    />
+                  )
+                )}
+
+                {/* DOMAIN 10: REPORTS */}
                 {currentTab === 'reports' && (
                   <ReportsView
                     sites={sites}
