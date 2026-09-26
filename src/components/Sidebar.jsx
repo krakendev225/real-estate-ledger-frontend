@@ -39,15 +39,15 @@ export default function Sidebar({
   // Navigation Items (11 Core Business Domains)
   const navItems = [
     { id: 'dashboard', label: t.navDashboard || "Dashboard", icon: LayoutDashboard },
+    { id: 'ledgers', label: isUrdu ? "لیجرز کھاتے" : "Ledgers", icon: BookOpenCheck },
     { id: 'sites', label: isUrdu ? "پروجیکٹ سائٹس" : "Project Sites", icon: Building2 },
-    { id: 'services-supply', label: isUrdu ? "سپلاء اینڈ سروسز" : "Supply and Services", icon: Truck },
     { id: 'properties', label: t.navProperties || "Properties", icon: Building },
     { id: 'suppliers', label: t.navSuppliers || "Suppliers", icon: Users },
+    { id: 'services-supply', label: isUrdu ? "سپلاء اینڈ سروسز" : "Supply and Services", icon: Truck },
     { id: 'employees', label: t.navEmployees || "Employees", icon: UserCheck },
     { id: 'payments', label: t.navPayments || "Payments", icon: CreditCard },
     { id: 'documents', label: t.navDocuments || "Documents", icon: Folder },
     { id: 'banks', label: t.navBanks || "Bank Accounts", icon: Landmark },
-    { id: 'ledgers', label: isUrdu ? "لیجرز کھاتے" : "Ledgers", icon: BookOpenCheck },
     { id: 'reports', label: t.navReports || "Reports", icon: BarChart3 },
   ];
 
