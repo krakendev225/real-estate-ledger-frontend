@@ -103,7 +103,7 @@ export default function LedgerManualEntryPage({
             Manual Ledger Entry
           </h1>
           <p className="text-xs text-ink-muted mt-0.5">
-            Record money received or money given for a standalone ledger account
+            Record payment in or payment out for a standalone ledger account
           </p>
         </div>
       </div>
@@ -169,8 +169,8 @@ export default function LedgerManualEntryPage({
                 onChange={(e) => setDirection(e.target.value)}
                 className="w-full px-3 py-2 bg-workspace border border-erp-border rounded-md text-xs text-ink focus:outline-none focus:border-registry font-bold"
               >
-                <option value="in">Amount Received / Loan Received (Money In)</option>
-                <option value="out">Amount Given / Repayment Made (Money Out)</option>
+                <option value="in">Payment In</option>
+                <option value="out">Payment Out</option>
               </select>
             </div>
           </div>

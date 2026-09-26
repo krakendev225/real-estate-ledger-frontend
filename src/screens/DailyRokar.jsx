@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Calendar, Printer, Banknote, Landmark } from 'lucide-react';
+import { Calendar, Printer, Download, Banknote, Landmark } from 'lucide-react';
 import { translations } from '../i18n/translations';
+import { exportDailyRokarToExcel } from '../utils/excelExport';
 
 export default function DailyRokar({
   rokarData,
@@ -30,6 +31,10 @@ export default function DailyRokar({
     setDateTo('');
     setMethodFilter('All');
     onFilterChange({});
+  };
+
+  const handleExportExcel = () => {
+    exportDailyRokarToExcel(rokarData);
   };
 
   return (
@@ -118,13 +123,22 @@ export default function DailyRokar({
           )}
         </div>
 
-        <button
-          onClick={() => window.print()}
-          className="flex items-center gap-1.5 px-3 py-1 bg-surface text-ink border border-erp-border rounded-md text-xs font-bold hover:bg-concrete shadow-xs"
-        >
-          <Printer className="w-3.5 h-3.5" />
-          <span>{t.printReport}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportExcel}
+            className="flex items-center gap-1.5 px-3 py-1 bg-surface text-ink border border-erp-border rounded-md text-xs font-bold hover:bg-concrete shadow-xs transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-ink-light" />
+            <span>Export Excel</span>
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-1.5 px-3 py-1 bg-surface text-ink border border-erp-border rounded-md text-xs font-bold hover:bg-concrete shadow-xs"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{t.printReport}</span>
+          </button>
+        </div>
       </div>
 
       {/* Rokar Register Table Container */}

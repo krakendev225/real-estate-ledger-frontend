@@ -1,6 +1,7 @@
 import React from 'react';
-import { ArrowLeft, Plus, ExternalLink, Paperclip, Printer, FileText, AlertCircle, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { ArrowLeft, Plus, ExternalLink, Paperclip, Printer, Download, FileText, AlertCircle, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { translations } from '../i18n/translations';
+import { exportSiteExpensesToExcel } from '../utils/excelExport';
 
 // ERP Status Badge Helper
 function StatusBadge({ status, isOverpaid }) {
@@ -81,6 +82,13 @@ export default function CategoryLedgerView({
         </button>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => exportSiteExpensesToExcel(site, expenses)}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-erp-border hover:bg-concrete text-xs font-semibold rounded-md shadow-xs transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-ink-light" />
+            <span>Export Excel</span>
+          </button>
           <button
             onClick={() => window.print()}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-surface text-ink border border-erp-border hover:bg-concrete text-xs font-semibold rounded-md shadow-xs transition-colors"

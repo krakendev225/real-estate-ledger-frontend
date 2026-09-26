@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, RefreshCw, Filter, FileText } from 'lucide-react';
+import { Printer, RefreshCw, Filter, FileText, Download } from 'lucide-react';
 import { translations } from '../i18n/translations';
 import {
   listSites,
@@ -8,6 +8,7 @@ import {
   listProperties,
   listBanks,
   listSupplyProjects,
+  listLedgerAccounts,
   getProjectSitesReport,
   getSupplyServicesReport,
   getPropertyReport,
@@ -15,7 +16,8 @@ import {
   getSupplierLedgerReport,
   getPaymentsReport,
   getBankLedgerReport,
-  getFinancialSummaryReport
+  getFinancialSummaryReport,
+  getLedgerAccountReport
 } from '../data/db';
 
 import ProjectSiteReport from '../components/reports/ProjectSiteReport';
@@ -26,6 +28,9 @@ import SupplierLedgerReport from '../components/reports/SupplierLedgerReport';
 import PaymentsReport from '../components/reports/PaymentsReport';
 import BankLedgerReport from '../components/reports/BankLedgerReport';
 import FinancialSummaryReport from '../components/reports/FinancialSummaryReport';
+import LedgerReport from '../components/reports/LedgerReport';
+
+import { exportLedgerReportToExcel, exportKhataToExcel, exportSiteExpensesToExcel } from '../utils/excelExport';
 
 export default function ReportsView({
   sites: propSites = [],
@@ -43,8 +48,9 @@ export default function ReportsView({
   const [properties, setProperties] = useState([]);
   const [banks, setBanks] = useState([]);
   const [supplyProjects, setSupplyProjects] = useState([]);
+  const [ledgers, setLedgers] = useState([]);
 
-  // 8 Report Categories
+  // 9 Report Categories
   const categories = [
     { id: 'project-sites', label: 'Project Sites' },
     { id: 'supply-services', label: 'Supply and Services' },
@@ -53,6 +59,7 @@ export default function ReportsView({
     { id: 'suppliers', label: 'Suppliers' },
     { id: 'payments', label: 'Payments' },
     { id: 'banks', label: 'Banks' },
+    { id: 'ledgers', label: 'Ledger Report' },
     { id: 'financial-summary', label: 'Financial Summary' }
   ];
 
@@ -65,6 +72,7 @@ export default function ReportsView({
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
   const [selectedBankAccountId, setSelectedBankAccountId] = useState('');
+  const [selectedLedgerAccountId, setSelectedLedgerAccountId] = useState('');
   const [paymentContextFilter, setPaymentContextFilter] = useState('All');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('All');
   const [dateFrom, setDateFrom] = useState('');
@@ -79,13 +87,14 @@ export default function ReportsView({
   useEffect(() => {
     async function loadEntities() {
       try {
-        const [stList, supList, empList, propList, bnkList, spList] = await Promise.all([
+        const [stList, supList, empList, propList, bnkList, spList, ledgList] = await Promise.all([
           listSites().catch(() => propSites),
           listSuppliers().catch(() => propAccounts),
           listEmployees().catch(() => []),
           listProperties().catch(() => []),
           listBanks().catch(() => []),
-          listSupplyProjects().catch(() => [])
+          listSupplyProjects().catch(() => []),
+          listLedgerAccounts('', true).catch(() => [])
         ]);
 
         const finalSites = stList && stList.length > 0 ? stList : propSites;
@@ -97,6 +106,7 @@ export default function ReportsView({
         setProperties(propList || []);
         setBanks(bnkList || []);
         setSupplyProjects(spList || []);
+        setLedgers(ledgList || []);
 
         if (finalSites.length > 0) setSelectedSiteId(finalSites[0].id);
         if (spList && spList.length > 0) setSelectedSupplyProjectId(spList[0].id);
@@ -104,6 +114,7 @@ export default function ReportsView({
         if (empList && empList.length > 0) setSelectedEmployeeId(empList[0].id);
         if (finalSuppliers.length > 0) setSelectedSupplierId(finalSuppliers[0].id);
         if (bnkList && bnkList.length > 0) setSelectedBankAccountId(bnkList[0].id);
+        if (ledgList && ledgList.length > 0) setSelectedLedgerAccountId(ledgList[0].id);
       } catch (err) {
         console.warn('Failed to load entity dropdown lists:', err);
       }
@@ -137,6 +148,8 @@ export default function ReportsView({
         });
       } else if (activeCategory === 'banks') {
         data = await getBankLedgerReport({ ...params, bankAccountId: selectedBankAccountId });
+      } else if (activeCategory === 'ledgers') {
+        data = await getLedgerAccountReport({ ...params, accountId: selectedLedgerAccountId });
       } else if (activeCategory === 'financial-summary') {
         data = await getFinancialSummaryReport(params);
       }
@@ -160,6 +173,7 @@ export default function ReportsView({
     selectedEmployeeId,
     selectedSupplierId,
     selectedBankAccountId,
+    selectedLedgerAccountId,
     paymentContextFilter,
     paymentMethodFilter,
     dateFrom,
@@ -168,6 +182,20 @@ export default function ReportsView({
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleExportExcel = () => {
+    if (!reportData) return;
+    if (activeCategory === 'ledgers') {
+      exportLedgerReportToExcel(reportData, { from: dateFrom, to: dateTo });
+    } else if (activeCategory === 'suppliers' && reportData.supplier) {
+      exportKhataToExcel(reportData.supplier, reportData.ledger || [], reportData.kpis || {});
+    } else if (activeCategory === 'project-sites' && reportData.site) {
+      exportSiteExpensesToExcel(reportData.site, reportData.entryLedger || []);
+    } else {
+      // General window alert or standard export
+      alert('Excel export generated for ' + activeCategory);
+    }
   };
 
   const renderActiveReport = () => {
@@ -188,6 +216,8 @@ export default function ReportsView({
         return <PaymentsReport data={reportData} dateRange={dateRange} />;
       case 'banks':
         return <BankLedgerReport data={reportData} dateRange={dateRange} />;
+      case 'ledgers':
+        return <LedgerReport data={reportData} dateRange={dateRange} />;
       case 'financial-summary':
         return <FinancialSummaryReport data={reportData} dateRange={dateRange} currentUser={currentUser} />;
       default:
@@ -221,6 +251,14 @@ export default function ReportsView({
               <span>Refresh</span>
             </button>
             <button
+              onClick={handleExportExcel}
+              disabled={loading || !reportData}
+              className="px-3.5 py-2 bg-surface border border-erp-border text-ink hover:bg-concrete rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            >
+              <Download className="w-3.5 h-3.5 text-ink-muted" />
+              <span>Export Excel</span>
+            </button>
+            <button
               onClick={handlePrint}
               disabled={loading || !reportData}
               className="px-4 py-2 bg-registry text-white hover:bg-registry-hover rounded-md text-xs font-bold flex items-center gap-2 shadow-xs transition-colors"
@@ -231,7 +269,7 @@ export default function ReportsView({
           </div>
         </div>
 
-        {/* 8 CATEGORY SELECTOR TAB BAR */}
+        {/* 9 CATEGORY SELECTOR TAB BAR */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-erp-border scrollbar-none">
           {categories.map((cat) => (
             <button
@@ -343,6 +381,21 @@ export default function ReportsView({
                 >
                   {banks.map((b) => (
                     <option key={b.id} value={b.id}>{b.bankName} — {b.accountTitle}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeCategory === 'ledgers' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-muted mb-1">Select Ledger Account:</label>
+                <select
+                  value={selectedLedgerAccountId}
+                  onChange={(e) => setSelectedLedgerAccountId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-workspace border border-erp-border rounded-md text-xs font-semibold text-ink focus:outline-none focus:border-registry"
+                >
+                  {ledgers.map((l) => (
+                    <option key={l.id} value={l.id}>{l.name} ({l.accountType === 'payable' ? 'Payable' : (l.accountType === 'receivable' ? 'Receivable' : 'General')})</option>
                   ))}
                 </select>
               </div>

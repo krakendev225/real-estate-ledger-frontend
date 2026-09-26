@@ -479,6 +479,11 @@ export async function getFinancialSummaryReport(params = {}) {
   return fetchJson(`${API_BASE}/reports/financial-summary${query ? `?${query}` : ''}`);
 }
 
+export async function getLedgerAccountReport(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return fetchJson(`${API_BASE}/reports/ledger-account${query ? `?${query}` : ''}`);
+}
+
 /**
  * STANDALONE LEDGERS MODULE API
  */

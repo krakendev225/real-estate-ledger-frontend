@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Plus, Search, RefreshCw, Power, Edit } from 'lucide-react';
+import { ArrowLeft, Plus, Search, RefreshCw, Power, Edit, Download } from 'lucide-react';
 import { getLedgerAccount, updateLedgerAccount } from '../data/db';
+import { exportLedgerAccountToExcel } from '../utils/excelExport';
 
 export default function LedgerDetailPage({
   accountId,
@@ -56,6 +57,12 @@ export default function LedgerDetailPage({
     }
   };
 
+  const handleExportExcel = () => {
+    if (accountData) {
+      exportLedgerAccountToExcel(accountData, accountData.transactions || []);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-ink-muted text-xs gap-2">
@@ -78,20 +85,10 @@ export default function LedgerDetailPage({
     );
   }
 
-  // Filter transactions
+  // Raw transactions
   const rawTxs = accountData.transactions || [];
-  let filteredTxs = rawTxs;
 
-  if (searchQuery.trim()) {
-    const q = searchQuery.toLowerCase();
-    filteredTxs = filteredTxs.filter(t =>
-      (t.particulars && t.particulars.toLowerCase().includes(q)) ||
-      (t.referenceNo && t.referenceNo.toLowerCase().includes(q)) ||
-      (t.remarks && t.remarks.toLowerCase().includes(q))
-    );
-  }
-
-  // Sort ascending by date to compute running balance from opening
+  // Sort ascending by date to compute running balance from opening in chronological order
   const sortedAsc = [...rawTxs].sort((a, b) => new Date(a.date) - new Date(b.date));
 
   const opBal = Number(accountData.openingBalance || 0);
@@ -108,6 +105,17 @@ export default function LedgerDetailPage({
     }
     txsWithBalanceMap.set(t.id, running);
   });
+
+  // Filter transactions for display search
+  let filteredTxs = sortedAsc;
+  if (searchQuery.trim()) {
+    const q = searchQuery.toLowerCase();
+    filteredTxs = filteredTxs.filter(t =>
+      (t.particulars && t.particulars.toLowerCase().includes(q)) ||
+      (t.referenceNo && t.referenceNo.toLowerCase().includes(q)) ||
+      (t.remarks && t.remarks.toLowerCase().includes(q))
+    );
+  }
 
   const currBal = Number(accountData.currentBalance || 0);
   const currDir = accountData.currentBalanceDirection || 'payable';
@@ -150,6 +158,14 @@ export default function LedgerDetailPage({
 
         {/* Header Action Buttons */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportExcel}
+            className="px-3.5 py-1.5 bg-surface border border-erp-border text-ink hover:bg-concrete rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+          >
+            <Download className="w-3.5 h-3.5 text-ink-muted" />
+            <span>Export Excel</span>
+          </button>
+
           {isAdmin && (
             <>
               <button
@@ -196,7 +212,7 @@ export default function LedgerDetailPage({
         </div>
 
         <div className="bg-surface p-4 rounded-erp border border-erp-border shadow-xs flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">TOTAL IN (RECEIVED) / OUT (GIVEN)</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">TOTAL PAYMENT IN / PAYMENT OUT</span>
           <div className="text-sm font-semibold text-ink tabular-nums mt-1 space-x-2 font-mono">
             <span className="text-emerald-700 font-bold">+ Rs. {(accountData.totalIn || 0).toLocaleString()}</span>
             <span className="text-slate-400">|</span>
@@ -239,17 +255,37 @@ export default function LedgerDetailPage({
                 <th className="py-2.5 px-3">Date</th>
                 <th className="py-2.5 px-3">Particulars / Description</th>
                 <th className="py-2.5 px-3">Ref No.</th>
-                <th className="py-2.5 px-3 text-right">Debit (Money Out / Given)</th>
-                <th className="py-2.5 px-3 text-right">Credit (Money In / Received)</th>
+                <th className="py-2.5 px-3 text-right">Payment In</th>
+                <th className="py-2.5 px-3 text-right">Payment Out</th>
                 <th className="py-2.5 px-3 text-right">Running Balance</th>
+                <th className="py-2.5 px-3 text-right text-emerald-700">Receivable</th>
+                <th className="py-2.5 px-3 text-right text-amber-800">Payable</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-erp-border/60">
+              {/* Opening Balance Row */}
+              <tr className="bg-slate-50/70 font-semibold border-b border-erp-border">
+                <td className="py-2.5 px-3 whitespace-nowrap text-ink-muted italic">Account Opening</td>
+                <td className="py-2.5 px-3 text-ink">Opening Balance</td>
+                <td className="py-2.5 px-3 font-mono text-ink-muted">—</td>
+                <td className="py-2.5 px-3 text-right font-mono text-ink-muted">—</td>
+                <td className="py-2.5 px-3 text-right font-mono text-ink-muted">—</td>
+                <td className="py-2.5 px-3 text-right font-mono font-bold text-ink">
+                  Rs. {opBal.toLocaleString()}
+                </td>
+                <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-700">
+                  {opDir === 'receivable' && opBal > 0 ? `Rs. ${opBal.toLocaleString()}` : '—'}
+                </td>
+                <td className="py-2.5 px-3 text-right font-mono font-semibold text-amber-800">
+                  {opDir === 'payable' && opBal > 0 ? `Rs. ${opBal.toLocaleString()}` : '—'}
+                </td>
+              </tr>
+
               {filteredTxs.length > 0 ? (
                 filteredTxs.map((tx) => {
                   const runningNet = txsWithBalanceMap.get(tx.id) || 0;
                   const absRunning = Math.abs(runningNet);
-                  const runningDirLabel = runningNet >= 0 ? 'Payable' : 'Receivable';
+                  const isPayable = runningNet >= 0;
 
                   return (
                     <tr key={tx.id} className="hover:bg-concrete/40 transition-colors">
@@ -259,21 +295,27 @@ export default function LedgerDetailPage({
                         {tx.remarks && <span className="block text-[10px] text-ink-muted font-normal mt-0.5">{tx.remarks}</span>}
                       </td>
                       <td className="py-2.5 px-3 font-mono text-ink-muted">{tx.referenceNo || '—'}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-amber-800">
-                        {tx.direction === 'out' ? `Rs. ${Number(tx.amount).toLocaleString()}` : '—'}
-                      </td>
                       <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-700">
                         {tx.direction === 'in' ? `Rs. ${Number(tx.amount).toLocaleString()}` : '—'}
                       </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-amber-800">
+                        {tx.direction === 'out' ? `Rs. ${Number(tx.amount).toLocaleString()}` : '—'}
+                      </td>
                       <td className="py-2.5 px-3 text-right font-mono font-bold text-ink">
-                        Rs. {absRunning.toLocaleString()} <span className="text-[10px] text-ink-muted font-sans font-normal uppercase">({runningDirLabel})</span>
+                        Rs. {absRunning.toLocaleString()}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-700">
+                        {!isPayable && absRunning > 0 ? `Rs. ${absRunning.toLocaleString()}` : '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-amber-800">
+                        {isPayable && absRunning > 0 ? `Rs. ${absRunning.toLocaleString()}` : '—'}
                       </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-ink-muted text-xs italic">
+                  <td colSpan={8} className="py-6 text-center text-ink-muted text-xs italic">
                     No transactions recorded for this ledger account yet.
                   </td>
                 </tr>
